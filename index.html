@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quanto sobra: PF ou empresa em 2027</title>
+<meta name="claude:search" content="Simulador tributário de 2027 em português. A pessoa escolhe a profissão, informa faturamento e custos e compara pessoa física, Simples Nacional e MEI, com parecer resumido. Também conhecido como calculadora PF ou PJ.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#102a2c;--mute:#546b6d;--line:#cbd8d7;--brand:#0f5e63;--win:#dff3e4;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b1d;--card:#162729;--ink:#e8f1f0;--mute:#9db4b5;--line:#2d4548;--brand:#62c6c4;--win:#17402b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1b1d;--card:#162729;--ink:#e8f1f0;--mute:#9db4b5;--line:#2d4548;--brand:#62c6c4;--win:#17402b;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:20px 16px 48px}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.15;margin:0 0 8px}h1{font-size:2rem}h2{margin-top:28px;font-size:1.3rem}
+p{margin:0 0 10px}small,.m{color:var(--mute)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+label{display:block;font-size:.9rem;font-weight:600}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px;width:100%;margin-top:4px}
+button{background:var(--brand);color:var(--bg);border:0;font-weight:600;cursor:pointer;width:auto}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.s{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px}.s.w{background:var(--win);border:2px solid var(--brand)}
+.r{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line);padding:4px 0}
+.bar{height:10px;background:var(--brand);border-radius:5px;margin:6px 0 10px}
+.red{color:#b00020}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .red{color:#ff8a93}}:root[data-theme=dark] .red{color:#ff8a93}
+@media print{body.rp main>:not(#rel){display:none}body.rp #rel .red{color:#b00020}}
+details{margin-top:14px}#tab{display:none}body.tb #tab{display:block}body.tb main>:not(#tab){display:none}table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}th{font-weight:600}.s.e{background:var(--brand);border-color:var(--brand);color:var(--bg)}.s.e small{color:inherit;display:block;margin-top:6px}summary{cursor:pointer;font-weight:600}
+@media print{.no{display:none}:root{--bg:#fff;--card:#fff;--ink:#000;--mute:#333;--win:#eee;--line:#999;--brand:#000}}
+</style>
+</head>
+<body>
+<main>
+<h1>Quanto sobra no seu bolso em 2027?</h1>
+<p class="m">Compare pessoa física e empresa com os seus números. É uma estimativa, que um contador precisa conferir.</p>
+<p class="no"><button type="button" id="vt" style="background:none;color:var(--brand);border:1px solid var(--brand)">Consultar tabelas (INSS, IR e Simples)</button></p>
+
+<form id="f" class="no" onsubmit="return false">
+<button type="button" id="ex" style="font-size:.8rem;padding:6px 10px;background:none;color:var(--brand);border:1px solid var(--brand)">Ver exemplo: educação física</button>
+<div class="g">
+<label>Nome do cliente<input id="nome" placeholder="Opcional"></label>
+<label>Profissão<select id="prof"></select></label>
+<label>Faturamento por mês (R$)<input id="fat" type="number" min="0" value="9000" inputmode="decimal"></label>
+<label>ISS do município (%)<input id="iss" type="number" min="0" max="5" step="0.1" value="3"></label>
+<label>Despesas dedutíveis na PF (R$/mês)<input id="desp" type="number" min="0" value="0"></label>
+<div class="s" style="grid-column:1/-1;margin:0"><b>Divisão do faturamento</b><div class="g" style="margin-top:8px;grid-template-columns:1fr 1fr"><label>Pessoa física (PF)<input id="pf" inputmode="decimal" value="100%" onfocus="this.select()"></label>
+<label>Pessoa jurídica (PJ)<input id="pct" type="number" min="0" max="100" value="0"></label></div></div>
+<label>INSS na PF<select id="inss"><option value="s">11% do salário mínimo</option><option value="c">20% do faturamento (até o teto)</option><option value="m">Pela divisão entre PF e PJ</option></select><small id="ni" style="display:block;font-weight:400"></small></label>
+<label>Contador da empresa (R$/mês)<input id="cont" type="number" min="0" value="300"></label>
+<label>Outras taxas da empresa (R$/mês)<input id="tax" type="number" min="0" value="0"></label>
+<label>Pró-labore (R$)<input id="pl" type="number" min="0" placeholder="Automático"></label>
+
+<label>Compras que geram crédito (R$/mês, sem repetir nas despesas)<input id="compr" type="number" min="0" value="0"></label>
+</div>
+<details><summary>Parâmetros legais (editáveis)</summary>
+<div class="g">
+<label>CBS + IBS antes da redução (%)<input id="iva" type="number" step="0.1" value="10.5"></label>
+<label>Salário mínimo (R$)<input id="sm" type="number" value="1621"></label>
+<label>Teto do INSS (R$)<input id="teto" type="number" step="0.01" value="8475.55"></label>
+<label>DAS do MEI (R$/mês)<input id="mei" type="number" step="0.01" value="87.05"></label>
+</div></details>
+
+</form>
+
+<h2 id="res">Resultado</h2>
+<div id="out" aria-live="polite"></div>
+<h2>Parecer preliminar</h2>
+<div id="par" class="s"></div>
+<p class="no" style="margin-top:14px"><button type="button" id="gerar">Gerar relatório</button> <button type="button" id="baixar" hidden>Baixar PDF</button></p>
+<p id="msg" class="red no" role="status"></p>
+<div id="rel" class="s" hidden></div>
+<p class="m" style="margin-top:14px"><small>Premissas: tabelas do IRPF e do Simples conhecidas para 2026, aplicadas a 2027; CBS e IBS incluídos no preço; receita constante por 12 meses. O Simples híbrido é aproximado. Ficam de fora Lucro Presumido, custo de abertura e créditos de IBS/CBS. Valores de salário mínimo, INSS e MEI podem mudar em 2027.</small></p>
+<section id="tab"><p class="no"><button type="button" id="vv">Voltar à calculadora</button></p><div id="tabc"></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<script>
+// nome, redução CBS/IBS, anexo (R = Fator R), MEI permitido
+const P=[["Educação física",.3,"R",0],["Advocacia",.3,"IV",0],["Medicina",.6,"R",0],["Odontologia",.6,"R",0],["Psicologia",.6,"R",0],["Fisioterapia",.6,"R",0],["Contabilidade",.3,"III",0],["Engenharia, agronomia ou arquitetura",.3,"R",0],["Tecnologia da informação",0,"R",0],["Design ou marketing",0,"R",0],["Beleza (cabeleireiro, barbeiro, manicure, esteticista)",0,"III",1],["Comércio",0,"I",1],["Manutenção e obras (eletricista, pintor, pedreiro)",0,"III",1],["Fotografia",0,"III",1],...["Administração","Assistência social","Biblioteconomia","Biologia","Economia","Economia doméstica","Estatística","Medicina veterinária ou zootecnia","Museologia","Química","Relações públicas","Técnico industrial","Técnico agrícola"].map(p=>[p,.3,"R",0]),...["Nutrição","Enfermagem","Fonoaudiologia","Biomedicina","Farmácia (serviços farmacêuticos)","Optometria"].map(p=>[p,.6,"R",0]),["Outra prestação de serviço (análise manual do Simples)",0,"V",0]];
+const T={I:[[4,0],[7.3,5940],[9.5,13860],[10.7,22500],[14.3,87300],[19,378000]],III:[[6,0],[11.2,9360],[13.5,17640],[16,35640],[21,125640],[33,648000]],IV:[[4.5,0],[9,8100],[10.2,12420],[14,39780],[22,183780],[33,828000]],V:[[15.5,0],[18,4500],[19.5,9900],[20.5,17100],[23,62100],[30.5,540000]]};
+const $=i=>document.getElementById(i),num=s=>{s=String(s).replace(/[^\d,.]/g,"");if(s.includes(",")||/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"").replace(",",".");return parseFloat(s)||0},n=i=>num($(i).value);
+const M=["compr","fat","desp","cont","tax","pl","sm","teto","mei"],Q=["iss","iva","pct"];
+function fmt(){[...M,...Q].forEach(i=>{const e=$(i);e.type="text";e.inputMode="decimal";if(e.value)e.value=M.includes(i)?R(num(e.value)):i=="pct"?Math.min(num(e.value),100).toLocaleString("pt-BR")+"%":num(e.value).toLocaleString("pt-BR")})}
+const R=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+P.forEach((p,i)=>$("prof").add(new Option(p[0],i)));
+function ir(renda,ded){
+ const b=Math.max(0,renda-Math.max(607.2,ded));
+ const f=[[2428.8,0,0],[2826.65,.075,182.16],[3751.05,.15,394.16],[4664.68,.225,675.49],[Infinity,.275,908.73]].find(x=>b<=x[0]);
+ let t=Math.max(0,b*f[1]-f[2]);
+ if(renda<=5000)t=0;else if(renda<=7350)t=Math.max(0,t-(978.62-.133145*renda));
+ return t;
+}
+function das(rec,a){const y=rec*12,i=[180000,360000,720000,1800000,3600000,4800000].findIndex(l=>y<=l);const[al,d]=T[a][i];return y?rec*(y*al/100-d)/y:0}
+function calc(){
+ {const s=$("inss"),p=n("pct"),b=(v,x)=>s.querySelector(`[value=${v}]`).disabled=x;b("s",p>0);b("c",p>0);b("m",p==0);if(p>0)s.value="m";else if(s.value=="m")s.value="s"}
+ const[nome,red,anexo,mei]=P[$("prof").value],v=n("fat"),sm=n("sm"),teto=n("teto"),iss=anexo=="I"?0:v*n("iss")/100;
+ const out=[],fora=[];
+ if(anexo!="I"){
+  const pj=Math.min(n("pct"),100)/100,base=Math.min(v*pj,teto);
+  const inss=$("inss").value=="m"?base*.11+Math.min(v*(1-pj),teto-base)*.2:$("inss").value=="s"?sm*.11:Math.min(Math.max(v,sm),teto)*.2;
+  const i=+$("prof").value,nano=(i>7&&i<14||i==33)&&v*12<55000;
+  const iva=nano?0:Math.max(0,v*n("iva")/100*(1-red)-n("compr")*n("iva")/100);
+  const imp=[["IRPF",ir(v,inss+iss+n("desp")+n("compr"))],[nano?"CBS e IBS (dispensado)":`CBS e IBS (${n("iva").toLocaleString("pt-BR")}% com desconto de ${Math.round(red*100)}% = ${(n("iva")*(1-red)).toLocaleString("pt-BR",{maximumFractionDigits:2})}%)`,iva],["ISS",iss],["INSS",inss]];
+  out.push({n:nano?"Pessoa física sem CNPJ (nanoempreendedor)":"Pessoa física com CNPJ técnico",i:imp,c:[]});
+ }else fora.push("Pessoa física não foi comparada: comércio habitual pede empresa.");
+ const custos=[["Contador",n("cont")],["Outras taxas",n("tax")]];
+ if(v*12>3600000)fora.push("Acima de R$ 3,6 milhões por ano o Simples tem regras de sublimite: pedir análise manual.");
+ else{
+  const simples=(a,pl)=>{
+   const p=Math.min(pl,teto),i=p*.11,i2=a=="IV"?pl*.2:0,d=das(v,a),lucro=v-d-pl-i2-n("cont")-n("tax");
+   const imp=[["DAS, anexo "+a,d],["INSS sobre pró-labore",i],["IRPF sobre pró-labore",ir(pl,i)]];
+   if(i2)imp.push(["INSS patronal",i2]);
+   if(lucro>50000)imp.push(["IR sobre dividendos",lucro*.1]);
+   return{n:"Empresa no Simples",i:imp,c:custos,pl,a,d};
+  };
+  const inf=$("pl").value?Math.max(sm,n("pl")):0;
+  if(anexo=="R"){
+   const min=Math.max(sm,v*.28),com=inf||min,a=simples(com>=v*.28-.01?"III":"V",com),b=simples("V",inf||sm),s=x=>x.i.reduce((t,y)=>t+y[1],0);
+   out.push(!inf&&s(b)<s(a)?b:a);
+  }else out.push(simples(anexo,inf||sm));
+ }
+ const s0=out.find(o=>o.a);
+ if(s0&&n("pct")>0){const pj=Math.min(n("pct"),100)/100,dentro=s0.d*{I:.155,III:.156,IV:.215,V:.1715}[s0.a],por=v*n("iva")/100*(1-red),liq=Math.max(0,por-n("compr")*n("iva")/100);
+  out.push({n:"Simples híbrido",i:[["DAS sem CBS e IBS",s0.d-dentro],["CBS e IBS por fora, menos créditos",liq],...s0.i.slice(1)],c:custos,pl:s0.pl});
+  fora.push(`Crédito aproximado para o cliente empresa por mês: ${R(por*pj)} no Simples híbrido e ${R(dentro*pj)} no Simples puro. O híbrido pode compensar se o cliente aceitar pagar um preço que cubra a diferença.`)}
+ if(mei&&v*12<=110000)out.push({n:"MEI",i:[["DAS do MEI",n("mei")]],c:n("tax")?[["Outras taxas",n("tax")]]:[]});
+ const gasto=n("compr")+n("desp");
+ out.forEach(o=>{o.ti=o.i.reduce((t,x)=>t+x[1],0);o.sobra=v-gasto-o.ti-o.c.reduce((t,x)=>t+x[1],0)});
+ out.sort((a,b)=>b.sobra-a.sobra);
+ const max=Math.max(1,...out.map(o=>o.sobra)),linha=x=>`<div class="r"><span>${x[0]}</span><span>${R(x[1])}</span></div>`;
+ $("out").innerHTML=out.length?out.map((o,k)=>`<div class="s ${k?"":"w"}"><h3>${o.n}${k?"":": sobra mais"}</h3><div>Sobra por mês: <b>${R(o.sobra)}</b></div><div class="bar" style="width:${Math.max(0,o.sobra/max*100)}%"></div>${o.i.map(linha).join("")}<div class="r"><b>Total de impostos</b><b>${R(o.ti)}</b></div>${o.c.map(linha).join("")}${gasto?linha(["Compras e despesas",gasto]):""}${o.pl?`<small>Pró-labore considerado: ${R(o.pl)}</small>`:""}</div>`).join(""):"<p>Nenhum cenário disponível para este faturamento.</p>";
+ if(out.length>1){const pg=out.map(o=>({n:o.n,v:o.ti+(o.n.startsWith("Pessoa")?0:o.c.reduce((t,x)=>t+x[1],0))})).sort((x,y)=>y.v-x.v),mx=pg[0],mn=pg[pg.length-1],dif=mx.v-mn.v;
+  $("out").insertAdjacentHTML("afterbegin",`<div class="s e"><h3>Economia do cliente: ${R(dif)} por mês</h3><div class="r"><span>Maior valor pago: ${mx.n}</span><span>${R(mx.v)}</span></div><div class="r"><span>Menor valor pago: ${mn.n}</span><span>${R(mn.v)}</span></div><div>Em 12 meses: <b>${R(dif*12)}</b></div><small>Valor pago = impostos, mais contador e taxas quando há empresa.</small><small><b>Observação:</b> valores estimados com base na média mensal informada. O resultado real pode variar.</small></div>`)}
+ {const p=Math.min(n("pct"),100)/100,v=n("fat"),t=n("teto"),j=Math.min(v*p,t),f=Math.min(v*(1-p),t-j),k=$("inss").value,q=x=>(x*100).toLocaleString("pt-BR",{maximumFractionDigits:2})+"% do faturamento";
+  $("ni").textContent=k=="s"?`(11% sobre o salário mínimo de ${R(n("sm"))})`:k=="c"?`(20% sobre ${R(Math.min(Math.max(v,n("sm")),t))}, até o teto)`:`(PJ: ${q(p)}, 11% sobre ${R(j)}. PF: ${q(1-p)}, 20% sobre ${R(f)}${v>t?", limitado ao teto":""})`}
+ if(document.activeElement!=$("pf"))$("pf").value=(100-Math.min(n("pct"),100)).toLocaleString("pt-BR",{maximumFractionDigits:2})+"%";
+ const[a,b]=out,q=$("nome").value.trim().replace(/[<>&]/g,"");
+ const notas=[...fora];
+ if(anexo!="I")notas.push(((j=>j>7&&j<14||j==33)(+$("prof").value))&&v*12<55000?"CNPJ técnico: dispensado até 31/12/2028 para quem fica como nanoempreendedor (menos de R$ 55 mil por ano), salvo se optar pelo regime regular de IBS e CBS.":"CNPJ técnico: obrigatório para atuar como pessoa física a partir de 01/01/2027. É um cadastro, não uma empresa.");
+ notas.push(!mei?"MEI: esta atividade não é permitida neste simulador.":v*12>110000?"MEI: a atividade é permitida, mas o faturamento passa do limite de R$ 110 mil por ano.":"MEI: permitido até R$ 110 mil por ano em 2027. Confirme a ocupação na lista oficial; não pode ter sócio e admite só um empregado.");
+ if($("inss").value=="s")notas.push("O INSS de 11% não vale para serviços prestados a empresas e limita o tipo de aposentadoria.");
+ if(anexo=="R")notas.push("O anexo III depende de folha e pró-labore de ao menos 28% da receita dos últimos 12 meses.");
+ notas.push("Confirme o ISS do município, a redução de CBS e IBS e o enquadramento da atividade antes de decidir.");
+ $("par").innerHTML=`<p><b>${q?q+", ":""}${nome}, faturamento de ${R(v)} por mês.</b></p><p>${b?`Nesta simulação, <b>${a.n}</b> deixa ${R(a.sobra-b.sobra)} a mais por mês (${R((a.sobra-b.sobra)*12)} por ano) que ${b.n}.`:a?`Só foi possível calcular ${a.n}.`:"Sem cálculo para este caso."}</p>${b&&a.sobra-b.sobra<200?"<p>A diferença é pequena: custos de abertura podem mudar a escolha.</p>":""}<ul>${notas.map(t=>`<li>${t}</li>`).join("")}</ul><p class="red"><b>Observação:</b> os valores são estimados conforme as informações passadas, como faturamento e despesas. O resultado real pode variar.</p>`;
+}
+$("pct").addEventListener("focus",e=>e.target.select());
+$("pct").addEventListener("input",()=>{if(n("pct")>100)$("pct").value="100%";$("inss").value=n("pct")>0?"m":"s"});
+$("pf").addEventListener("input",()=>{const p=100-Math.min(n("pf"),100);$("pct").value=p.toLocaleString("pt-BR")+"%";$("inss").value=p>0?"m":"s"});
+$("f").addEventListener("input",calc);
+$("f").addEventListener("change",()=>{fmt();calc()});
+$("ex").onclick=()=>{Object.entries({prof:0,fat:9000,iss:3,desp:0,compr:0,pct:0,inss:"s",cont:0,tax:0,pl:2800,iva:10.5,sm:1621}).forEach(([k,v])=>$(k).value=v);fmt();calc();$("res").scrollIntoView()};
+fmt();calc();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+let dl=null;
+function limpar(){$("rel").hidden=true;$("baixar").hidden=true;document.body.classList.remove("rp")}
+$("f").addEventListener("input",limpar);$("ex").addEventListener("click",limpar);
+$("gerar").onclick=()=>{
+ const prem=[...$("f").querySelectorAll("label")].map(l=>{const e=l.querySelector("input,select"),v=e.tagName=="SELECT"?e.selectedOptions[0].text:e.value||(e.id=="pl"?"Automático":"Não informado");return`<div class="r"><span>${esc(l.firstChild.textContent)}</span><span>${esc(v)}</span></div>`}).join("");
+ $("rel").innerHTML=`<h2>Relatório de simulação 2027</h2><p>Gerado em ${new Date().toLocaleDateString("pt-BR")}</p><h3>Premissas</h3>${prem}<p>${esc($("ni").textContent)}</p><p>Tabelas de IRPF e Simples de 2026 aplicadas a 2027. CBS e IBS incluídos no preço. Receita constante por 12 meses. Simples híbrido aproximado. Sem Lucro Presumido e custo de abertura.</p><h3>Cálculos</h3>${$("out").innerHTML}<h3>Parecer preliminar</h3>${$("par").innerHTML}`;
+ const obs=$("rel").querySelector(".red"),m=$("out").querySelector(".s.w h3");
+ if(m)$("rel").insertAdjacentHTML("beforeend",`<p class="best"><b>Melhor opção nesta simulação: ${esc(m.textContent.replace(": sobra mais",""))}</b></p>`);
+ if(obs)$("rel").append(obs);
+ $("rel").hidden=false;$("baixar").hidden=false;$("msg").textContent="";document.body.classList.add("rp");$("rel").scrollIntoView();
+};
+$("baixar").onclick=async()=>{try{
+ const d=new jspdf.jsPDF();let y=16;
+ $("rel").querySelectorAll("h2,h3,p,li,.r,small,.s>div:not([class])").forEach(e=>{
+  if(e.classList.contains("red"))return;
+  const h=e.tagName=="H2"?15:e.tagName=="H3"||e.classList.contains("best")?12:10,row=e.classList.contains("r");
+  d.setFont("helvetica",h>10?"bold":"normal");d.setFontSize(h);
+  d.setTextColor(0,0,0);
+  const a=d.splitTextToSize((e.tagName=="LI"?"- ":"")+(row?e.children[0]:e).textContent,row?115:180),b=row?d.splitTextToSize(e.children[1].textContent,60):[];
+  const alt=Math.max(a.length,b.length)*h*.45+2;
+  if(y+alt>285){d.addPage();y=16}
+  if(h>10)y+=3;d.text(a,15,y);if(row)d.text(b,195,y,{align:"right"});y+=alt;
+ });
+ const o=$("rel").querySelector(".red");
+ if(o){if(y>275)d.addPage();d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(176,0,32);d.text(d.splitTextToSize(o.textContent,180),15,283)}
+ if(dl)await dl.save({filename:"relatorio-simulacao.pdf",data:d.output("blob")});
+ else d.save("relatorio-simulacao.pdf");
+}catch(e){$("msg").textContent="Não foi possível baixar o PDF. Use Exportar → PDF no menu do documento."}};
+window.claude?.use("downloads").then(d=>{dl=d});
+const tb=(h,rows)=>`<div style="overflow-x:auto"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const FX=["Até R$ 180.000","De 180.000,01 a 360.000","De 360.000,01 a 720.000","De 720.000,01 a 1.800.000","De 1.800.000,01 a 3.600.000","De 3.600.000,01 a 4.800.000"];
+$("tabc").innerHTML=`<h2>Tabelas usadas na calculadora</h2><p class="m">Valores de 2026, aplicados à simulação de 2027. Podem mudar em 2027, então confira antes de decidir.</p>
+<h3>INSS da pessoa física autônoma (contribuinte individual)</h3>${tb(["Opção","Alíquota","Sobre quanto"],[["Plano normal","20%","Rendimento, de 1 salário mínimo (R$ 1.621,00) até o teto de R$ 8.475,55"],["Plano simplificado","11%","Um salário mínimo (R$ 178,31). Vale só sem serviço a empresas"],["Serviço prestado a empresa","11%","Retido pela empresa, sobre o valor pago, até o teto"]])}
+<h3>INSS do pró-labore (sócio)</h3>${tb(["Item","Alíquota","Regra"],[["Pró-labore","11%","Sobre o pró-labore, até o teto de R$ 8.475,55 (máximo de R$ 932,31)"],["Anexo IV (advocacia)","20%","INSS patronal da empresa, fora do DAS"]])}
+<h3>INSS de empregado (referência)</h3>${tb(["Salário","Alíquota"],[["Até R$ 1.621,00","7,5%"],["De 1.621,01 a 2.902,84","9%"],["De 2.902,85 a 4.354,27","12%"],["De 4.354,28 a 8.475,55","14%"]])}
+<h3>Imposto de Renda mensal (pessoa física e pró-labore)</h3><p class="m">A mesma tabela vale para o carnê-leão e para o pró-labore.</p>${tb(["Base de cálculo","Alíquota","Parcela a deduzir"],[["Até R$ 2.428,80","Isento","-"],["De 2.428,81 a 2.826,65","7,5%",R(182.16)],["De 2.826,66 a 3.751,05","15%",R(394.16)],["De 3.751,06 a 4.664,68","22,5%",R(675.49)],["Acima de 4.664,68","27,5%",R(908.73)]])}
+<p>Desconto simplificado: R$ 607,20 (ou as despesas dedutíveis, se forem maiores).</p>${tb(["Rendimento mensal","Redução do imposto (Lei 15.270/2025)"],[["Até R$ 5.000,00","Zera o imposto"],["De 5.000,01 a 7.350,00","R$ 978,62 - (0,133145 x rendimento)"],["Acima de R$ 7.350,00","Sem redução"]])}
+<h3>Simples Nacional (DAS)</h3><p class="m">Alíquota efetiva = (receita dos 12 meses x alíquota nominal - valor a deduzir) / receita dos 12 meses. Acima de R$ 3,6 milhões há regras de sublimite.</p>
+${[["I","Anexo I (comércio)"],["III","Anexo III (Fator R de 28% ou mais)"],["IV","Anexo IV (advocacia)"],["V","Anexo V (Fator R abaixo de 28%)"]].map(([k,t])=>`<h3 style="font-size:1rem">${t}</h3>${tb(["Receita em 12 meses","Alíquota nominal","Valor a deduzir"],T[k].map((x,i)=>[FX[i],x[0].toLocaleString("pt-BR")+"%",R(x[1])]))}`).join("")}
+<p class="red"><b>Observação:</b> tabelas de referência para a estimativa. Confirme os valores vigentes com um contador.</p>`;
+$("vt").onclick=()=>{document.body.classList.add("tb");scrollTo(0,0)};
+$("vv").onclick=()=>{document.body.classList.remove("tb");scrollTo(0,0)};
+</script>
+</body>
+</html>
