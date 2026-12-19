@@ -311,6 +311,9 @@ $("vv").onclick=()=>{document.body.classList.remove("tb");scrollTo(0,0)};
   }
 
   renderCaptureBox();
+  QSStore.formConfig.syncFromSupabase().then(changed => {
+    if (changed) renderCaptureBox();
+  });
   window.addEventListener("focus", renderCaptureBox);
   window.addEventListener("storage", (e) => {
     if (e.key === "qs_capture_form_config" || e.key === "qs_capture_form_footer") renderCaptureBox();
@@ -321,6 +324,9 @@ $("vv").onclick=()=>{document.body.classList.remove("tb");scrollTo(0,0)};
     if (nowWide !== lastWide) {
       lastWide = nowWide;
       renderCaptureBox();
+  QSStore.formConfig.syncFromSupabase().then(changed => {
+    if (changed) renderCaptureBox();
+  });
     }
   });
 })();

@@ -267,6 +267,11 @@ CREATE TABLE IF NOT EXISTS leads (
   status text,
   notes text,
   "createdAt" timestamptz
+);
+
+CREATE TABLE IF NOT EXISTS form_configs (
+  id text PRIMARY KEY,
+  config jsonb
 );</textarea>
           <button type="button" id="sb-copy-sql" class="sec sm" style="margin-top:8px">Copiar SQL</button>
         </div>

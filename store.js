@@ -42,6 +42,27 @@
     }
   }
 
+  async function supabaseUpsertFormConfig(slot, config) {
+    const cfg = getSupabaseConfig();
+    if (!cfg.enabled || !cfg.url || !cfg.anonKey) return false;
+    try {
+      const base = cfg.url.replace(/\/+$/, '');
+      const res = await fetch(`${base}/rest/v1/form_configs`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': cfg.anonKey,
+          'Authorization': `Bearer ${cfg.anonKey}`,
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify({ id: slot, config })
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
   // Configuração futura do Supabase
   const SUPABASE_CONFIG = {
     enabled: false,
@@ -78,7 +99,7 @@
     subtitle: 'Deixe seu contato para receber uma análise personalizada.',
     buttonText: 'Quero minha análise',
     fontSize: 14,
-    bannerUrl: '',
+    bannerUrl: 'banner.jpeg',
     bannerFormat: 'square', // 'square' | 'vertical' | 'rectangle'
     banners: [], // Até 3 banners: [{ url, format }]
     fields: {
@@ -315,7 +336,31 @@
       },
       saveSlot(slot, config) {
         const key = slot === 'footer' ? 'qs_capture_form_footer' : 'qs_capture_form_config';
-        writeJSON(key, { ...config, placement: slot === 'footer' ? 'footer' : 'sidebar-right' });
+        const payload = { ...config, placement: slot === 'footer' ? 'footer' : 'sidebar-right' };
+        writeJSON(key, payload);
+        supabaseUpsertFormConfig(payload.placement, payload);
+      },
+      async syncFromSupabase() {
+        const cfg = getSupabaseConfig();
+        if (!cfg.enabled || !cfg.url || !cfg.anonKey) return false;
+        try {
+          const base = cfg.url.replace(/\/+$/, '');
+          const res = await fetch(`${base}/rest/v1/form_configs?select=id,config`, {
+            headers: { 'apikey': cfg.anonKey, 'Authorization': `Bearer ${cfg.anonKey}` }
+          });
+          if (!res.ok) return false;
+          const rows = await res.json();
+          if (!Array.isArray(rows) || !rows.length) return false;
+          rows.forEach(r => {
+            if (r && r.id && r.config) {
+              const key = r.id === 'footer' ? 'qs_capture_form_footer' : 'qs_capture_form_config';
+              writeJSON(key, r.config);
+            }
+          });
+          return true;
+        } catch {
+          return false;
+        }
       },
       get() {
         return this.getSlot('sidebar-right');
