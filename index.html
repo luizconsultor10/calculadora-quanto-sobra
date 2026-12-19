@@ -208,6 +208,8 @@ $("vv").onclick=()=>{document.body.classList.remove("tb");scrollTo(0,0)};
     box.id = boxId;
     box.className = "s no";
     box.style.marginTop = "20px";
+    box.style.padding = "16px";
+    box.style.overflow = "hidden";
 
     const fs = cfg.fontSize || 14;
     const validBanners = (cfg.banners || []).filter(b => b && b.url && b.url.trim());
