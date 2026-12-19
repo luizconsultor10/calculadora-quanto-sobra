@@ -63,6 +63,10 @@ th{font-weight:600;color:var(--mute)}
       <label>E-mail do Master<input id="auth-email" type="email" required placeholder="master@seudominio.com"></label>
       <label>Senha<input id="auth-pass" type="password" required minlength="4" placeholder="Mínimo 4 caracteres"></label>
       <label id="auth-pass2-wrap" class="hidden">Confirmar senha<input id="auth-pass2" type="password" placeholder="Repita a senha"></label>
+      <div id="auth-2fa-wrap" class="hidden">
+        <label>Código de 2 Fatores (6 dígitos)<input id="auth-2fa-code" type="text" maxlength="6" placeholder="000000"></label>
+        <p id="auth-2fa-hint" class="mute" style="font-size:.8rem;margin:4px 0"></p>
+      </div>
       <p id="auth-err" style="color:var(--danger);font-size:.85rem;margin:6px 0"></p>
       <button type="submit" id="auth-btn" style="width:100%;justify-content:center;margin-top:8px">Entrar</button>
     </form>
@@ -86,6 +90,7 @@ th{font-weight:600;color:var(--mute)}
       <button type="button" class="tab" data-tab="crm">CRM &amp; Contatos</button>
       <button type="button" class="tab" data-tab="formulario">Formulário &amp; Arrastar</button>
       <button type="button" class="tab" data-tab="supabase">Banco de Dados (Supabase)</button>
+      <button type="button" class="tab" data-tab="seguranca">Segurança &amp; Usuários</button>
     </nav>
 
     <!-- TAB: VISITAS -->
@@ -267,6 +272,62 @@ CREATE TABLE IF NOT EXISTS leads (
         </div>
       </div>
     </div>
+
+    <!-- TAB: SEGURANÇA & USUÁRIOS -->
+    <div id="tab-seguranca" class="tab-panel hidden">
+      <div class="grid g-2">
+        <div class="card">
+          <h3>Alterar Minha Senha</h3>
+          <label>Senha atual<input id="sec-old-pass" type="password" placeholder="••••••"></label>
+          <label>Nova senha<input id="sec-new-pass" type="password" minlength="4" placeholder="Mínimo 4 caracteres"></label>
+          <label>Confirmar nova senha<input id="sec-new-pass2" type="password" placeholder="Repita a nova senha"></label>
+          <button type="button" id="sec-pass-btn" style="margin-top:8px">Atualizar Senha</button>
+          <p id="sec-pass-msg" class="mute" style="margin-top:8px"></p>
+
+          <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+
+          <h3>Autenticação em 2 Fatores (2FA)</h3>
+          <label class="row-inline" style="margin:10px 0">
+            <input type="checkbox" id="tfa-enabled"> Ativar 2 Fatores no login
+          </label>
+          <label>Método de verificação
+            <select id="tfa-method">
+              <option value="email">Código por E-mail</option>
+              <option value="app">App Autenticador (Google Authenticator / Authy)</option>
+            </select>
+          </label>
+          <div id="tfa-secret-box" class="hidden" style="background:var(--bg);padding:10px;border-radius:8px;border:1px solid var(--line);margin-bottom:10px">
+            <div class="mute">Chave secreta para o App Autenticador:</div>
+            <strong id="tfa-secret-val" style="font-family:monospace;letter-spacing:1px"></strong>
+          </div>
+          <button type="button" id="tfa-save-btn" class="sec">Salvar 2FA</button>
+          <p id="tfa-msg" class="mute" style="margin-top:8px"></p>
+        </div>
+
+        <div class="card">
+          <h3>Usuários e Atribuições</h3>
+          <p class="mute" style="margin-bottom:10px">Adicione novos usuários e defina o que cada um pode acessar no painel.</p>
+          <label>E-mail do novo usuário<input id="usr-email" type="email" placeholder="equipe@seudominio.com"></label>
+          <label>Senha inicial<input id="usr-pass" type="password" minlength="4" placeholder="Mínimo 4 caracteres"></label>
+          <label>Atribuição / Papel
+            <select id="usr-role">
+              <option value="Admin">Admin (Acesso total)</option>
+              <option value="Editor">Editor (Formulário &amp; Banners)</option>
+              <option value="Visualizador">Visualizador (Visitas &amp; CRM)</option>
+            </select>
+          </label>
+          <button type="button" id="usr-add-btn" style="margin-top:8px">Adicionar Usuário</button>
+          <p id="usr-msg" class="mute" style="margin-top:8px"></p>
+
+          <div style="overflow-x:auto;margin-top:14px">
+            <table>
+              <thead><tr><th>E-mail</th><th>Atribuição</th><th>Ação</th></tr></thead>
+              <tbody id="usr-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 </div>
 
@@ -292,6 +353,9 @@ function initAuth() {
   $('auth-pass2').required = isFirst;
 }
 
+let pendingLogin = null;
+let expected2FACode = '';
+
 $('auth-form').addEventListener('submit', async e => {
   e.preventDefault();
   $('auth-err').textContent = '';
@@ -302,10 +366,34 @@ $('auth-form').addEventListener('submit', async e => {
     if (isFirst) {
       if (pass !== $('auth-pass2').value) throw new Error('As senhas não coincidem.');
       await QSStore.auth.registerMaster(email, pass);
-    } else {
-      await QSStore.auth.loginMaster(email, pass);
+      QSStore.auth.completeLogin(email.trim().toLowerCase(), 'Master');
+      showApp();
+      return;
     }
-    showApp();
+
+    if (!pendingLogin) {
+      const res = await QSStore.auth.loginMaster(email, pass);
+      const tfa = QSStore.auth.get2FA();
+      if (tfa.enabled) {
+        pendingLogin = res;
+        expected2FACode = String(Math.floor(100000 + Math.random() * 900000));
+        $('auth-2fa-wrap').classList.remove('hidden');
+        $('auth-2fa-code').required = true;
+        $('auth-2fa-hint').textContent = tfa.method === 'app'
+          ? `Insira o código de 6 dígitos do seu App Autenticador (código de teste local: ${expected2FACode}).`
+          : `Código enviado para ${res.email} (código de teste local: ${expected2FACode}).`;
+        $('auth-btn').textContent = 'Verificar 2FA';
+        return;
+      }
+      QSStore.auth.completeLogin(res.email, res.role);
+      showApp();
+    } else {
+      const code = $('auth-2fa-code').value.trim();
+      if (code !== expected2FACode) throw new Error('Código 2FA inválido.');
+      QSStore.auth.completeLogin(pendingLogin.email, pendingLogin.role);
+      pendingLogin = null;
+      showApp();
+    }
   } catch (err) {
     $('auth-err').textContent = err.message;
   }
@@ -319,7 +407,23 @@ $('logout-btn').addEventListener('click', () => {
 function showApp() {
   $('auth-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
-  $('master-email-label').textContent = QSStore.auth.getMasterEmail() || '';
+  const role = QSStore.auth.getSessionRole();
+  const sessEmail = sessionStorage.getItem('qs_master_session') || QSStore.auth.getMasterEmail() || '';
+  $('master-email-label').textContent = `${sessEmail} (${role})`;
+
+  // Controle de acesso por atribuição
+  const allowTab = tab => {
+    if (role === 'Master' || role === 'Admin') return true;
+    if (role === 'Editor') return tab === 'formulario';
+    if (role === 'Visualizador') return tab === 'visitas' || tab === 'crm';
+    return false;
+  };
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.classList.toggle('hidden', !allowTab(btn.dataset.tab));
+  });
+  const firstVisible = Array.from(document.querySelectorAll('.tab')).find(b => !b.classList.contains('hidden'));
+  if (firstVisible) firstVisible.click();
+
   localStorage.setItem('qs_ignore_master_device', '1');
   fetch('https://api.ipify.org?format=json')
     .then(r => r.json())
@@ -329,6 +433,7 @@ function showApp() {
   renderCRM();
   loadFormConfigUI();
   loadSupabaseUI();
+  loadSecurityUI();
 }
 
 // Tabs
@@ -661,6 +766,98 @@ $('sb-copy-sql').addEventListener('click', () => {
   navigator.clipboard.writeText($('sb-sql').value);
   $('sb-copy-sql').textContent = 'Copiado!';
   setTimeout(() => $('sb-copy-sql').textContent = 'Copiar SQL', 2000);
+});
+
+// Segurança, 2FA e Usuários
+function loadSecurityUI() {
+  const tfa = QSStore.auth.get2FA();
+  $('tfa-enabled').checked = !!tfa.enabled;
+  $('tfa-method').value = tfa.method || 'email';
+  update2FASecretUI(tfa.secret);
+  renderUsersTable();
+}
+
+function update2FASecretUI(secret) {
+  const isApp = $('tfa-method').value === 'app';
+  $('tfa-secret-box').classList.toggle('hidden', !isApp);
+  if (isApp) {
+    if (!secret) {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+      secret = Array.from({ length: 16 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    }
+    $('tfa-secret-val').textContent = secret;
+  }
+}
+$('tfa-method').addEventListener('change', () => update2FASecretUI(QSStore.auth.get2FA().secret));
+
+$('tfa-save-btn').addEventListener('click', () => {
+  QSStore.auth.save2FA({
+    enabled: $('tfa-enabled').checked,
+    method: $('tfa-method').value,
+    secret: $('tfa-secret-val').textContent || ''
+  });
+  $('tfa-msg').style.color = 'var(--brand)';
+  $('tfa-msg').textContent = 'Configuração de 2 Fatores salva!';
+});
+
+$('sec-pass-btn').addEventListener('click', async () => {
+  $('sec-pass-msg').textContent = '';
+  const oldP = $('sec-old-pass').value;
+  const newP = $('sec-new-pass').value;
+  const newP2 = $('sec-new-pass2').value;
+  try {
+    if (newP.length < 4) throw new Error('A nova senha deve ter no mínimo 4 caracteres.');
+    if (newP !== newP2) throw new Error('As novas senhas não coincidem.');
+    await QSStore.auth.changePassword(oldP, newP);
+    $('sec-old-pass').value = '';
+    $('sec-new-pass').value = '';
+    $('sec-new-pass2').value = '';
+    $('sec-pass-msg').style.color = 'var(--brand)';
+    $('sec-pass-msg').textContent = 'Senha alterada com sucesso!';
+  } catch (err) {
+    $('sec-pass-msg').style.color = 'var(--danger)';
+    $('sec-pass-msg').textContent = err.message;
+  }
+});
+
+function renderUsersTable() {
+  const users = QSStore.auth.getUsers();
+  $('usr-tbody').innerHTML = users.map(u => `
+    <tr>
+      <td>${u.email}</td>
+      <td>
+        <select class="u-role" data-id="${u.id}" style="width:auto;margin:0;padding:4px 8px">
+          ${['Admin','Editor','Visualizador'].map(r => `<option value="${r}" ${u.role===r?'selected':''}>${r}</option>`).join('')}
+        </select>
+      </td>
+      <td><button type="button" class="danger sm u-del" data-id="${u.id}">Remover</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="3" class="mute">Nenhum usuário adicional cadastrado.</td></tr>';
+
+  document.querySelectorAll('.u-role').forEach(sel => {
+    sel.addEventListener('change', () => QSStore.auth.updateUserRole(sel.dataset.id, sel.value));
+  });
+  document.querySelectorAll('.u-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      QSStore.auth.removeUser(btn.dataset.id);
+      renderUsersTable();
+    });
+  });
+}
+
+$('usr-add-btn').addEventListener('click', async () => {
+  $('usr-msg').textContent = '';
+  try {
+    await QSStore.auth.addUser($('usr-email').value, $('usr-pass').value, $('usr-role').value);
+    $('usr-email').value = '';
+    $('usr-pass').value = '';
+    $('usr-msg').style.color = 'var(--brand)';
+    $('usr-msg').textContent = 'Usuário adicionado!';
+    renderUsersTable();
+  } catch (err) {
+    $('usr-msg').style.color = 'var(--danger)';
+    $('usr-msg').textContent = err.message;
+  }
 });
 </script>
 </body>

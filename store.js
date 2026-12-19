@@ -12,7 +12,9 @@
     FORM_CONFIG: 'qs_capture_form_config',
     IGNORE_DEVICE: 'qs_ignore_master_device',
     MASTER_IP: 'qs_master_ip',
-    SUPABASE_CFG: 'qs_supabase_config'
+    SUPABASE_CFG: 'qs_supabase_config',
+    USERS: 'qs_panel_users',
+    TWO_FA: 'qs_master_2fa'
   };
 
   function getSupabaseConfig() {
@@ -135,23 +137,85 @@
         return payload.email;
       },
       async loginMaster(email, password) {
-        const saved = readJSON(KEYS.MASTER_AUTH, null);
-        if (!saved) throw new Error('Nenhuma conta Master cadastrada.');
+        const cleanEmail = email.trim().toLowerCase();
         const hash = await hashPassword(password);
-        if (saved.email !== email.trim().toLowerCase() || saved.passwordHash !== hash) {
-          throw new Error('E-mail ou senha inválidos.');
+        const saved = readJSON(KEYS.MASTER_AUTH, null);
+        if (saved && saved.email === cleanEmail && saved.passwordHash === hash) {
+          return { email: saved.email, role: 'Master' };
         }
-        sessionStorage.setItem(KEYS.SESSION, saved.email);
+        const users = readJSON(KEYS.USERS, []);
+        const found = users.find(u => u.email === cleanEmail && u.passwordHash === hash);
+        if (found) {
+          return { email: found.email, role: found.role || 'Visualizador' };
+        }
+        throw new Error('E-mail ou senha inválidos.');
+      },
+      completeLogin(email, role) {
+        sessionStorage.setItem(KEYS.SESSION, email);
+        sessionStorage.setItem('qs_session_role', role || 'Master');
         localStorage.setItem(KEYS.IGNORE_DEVICE, '1');
-        return saved.email;
+      },
+      getSessionRole() {
+        return sessionStorage.getItem('qs_session_role') || 'Master';
+      },
+      async changePassword(currentPass, newPass) {
+        const email = sessionStorage.getItem(KEYS.SESSION);
+        const hashOld = await hashPassword(currentPass);
+        const hashNew = await hashPassword(newPass);
+        const saved = readJSON(KEYS.MASTER_AUTH, null);
+        if (saved && saved.email === email) {
+          if (saved.passwordHash !== hashOld) throw new Error('Senha atual incorreta.');
+          saved.passwordHash = hashNew;
+          writeJSON(KEYS.MASTER_AUTH, saved);
+          return true;
+        }
+        const users = readJSON(KEYS.USERS, []);
+        const idx = users.findIndex(u => u.email === email);
+        if (idx !== -1) {
+          if (users[idx].passwordHash !== hashOld) throw new Error('Senha atual incorreta.');
+          users[idx].passwordHash = hashNew;
+          writeJSON(KEYS.USERS, users);
+          return true;
+        }
+        throw new Error('Usuário não encontrado.');
+      },
+      get2FA() {
+        return readJSON(KEYS.TWO_FA, { enabled: false, method: 'email', secret: '' });
+      },
+      save2FA(cfg) {
+        writeJSON(KEYS.TWO_FA, cfg);
+      },
+      getUsers() {
+        return readJSON(KEYS.USERS, []);
+      },
+      async addUser(email, password, role) {
+        const clean = email.trim().toLowerCase();
+        const saved = readJSON(KEYS.MASTER_AUTH, null);
+        if (saved && saved.email === clean) throw new Error('Este e-mail já é o Master.');
+        const users = this.getUsers();
+        if (users.some(u => u.email === clean)) throw new Error('Usuário já cadastrado.');
+        const hash = await hashPassword(password);
+        users.push({ id: 'u_' + Date.now(), email: clean, passwordHash: hash, role: role || 'Visualizador', createdAt: new Date().toISOString() });
+        writeJSON(KEYS.USERS, users);
+      },
+      updateUserRole(id, role) {
+        const users = this.getUsers();
+        const u = users.find(x => x.id === id);
+        if (u) { u.role = role; writeJSON(KEYS.USERS, users); }
+      },
+      removeUser(id) {
+        writeJSON(KEYS.USERS, this.getUsers().filter(x => x.id !== id));
       },
       isAuthenticated() {
-        const saved = readJSON(KEYS.MASTER_AUTH, null);
         const sessionEmail = sessionStorage.getItem(KEYS.SESSION);
-        return !!(saved && sessionEmail && saved.email === sessionEmail);
+        if (!sessionEmail) return false;
+        const saved = readJSON(KEYS.MASTER_AUTH, null);
+        if (saved && saved.email === sessionEmail) return true;
+        return readJSON(KEYS.USERS, []).some(u => u.email === sessionEmail);
       },
       logout() {
         sessionStorage.removeItem(KEYS.SESSION);
+        sessionStorage.removeItem('qs_session_role');
       }
     },
 
