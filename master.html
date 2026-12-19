@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel Master — Quanto Sobra 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#102a2c;--mute:#546b6d;--line:#cbd8d7;--brand:#0f5e63;--win:#dff3e4;--danger:#b00020;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1b1d;--card:#162729;--ink:#e8f1f0;--mute:#9db4b5;--line:#2d4548;--brand:#62c6c4;--win:#17402b;--danger:#ff8a93;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.15;margin:0 0 8px}
+.wrap{max-width:1120px;margin:auto;padding:20px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.grid{display:grid;gap:14px}
+.g-4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.g-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+label{display:block;font-size:.85rem;font-weight:600;margin-bottom:10px}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%;margin-top:4px}
+button{background:var(--brand);color:var(--bg);border:0;font-weight:600;cursor:pointer;width:auto;display:inline-flex;align-items:center;gap:6px}
+button.sec{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+button.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+button.sm{padding:6px 10px;font-size:.82rem}
+.topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.tab{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:9px 16px;border-radius:8px;cursor:pointer;font-weight:600}
+.tab.active{background:var(--brand);color:var(--bg);border-color:var(--brand)}
+.kpi{font-size:1.8rem;font-weight:700;font-family:"Bricolage Grotesque",system-ui,sans-serif;color:var(--brand)}
+.mute{color:var(--mute);font-size:.85rem}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:middle}
+th{font-weight:600;color:var(--mute)}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.75rem;font-weight:600;background:var(--win);color:var(--ink)}
+.hours-chart{display:flex;align-items:flex-end;gap:4px;height:120px;padding-top:16px;border-bottom:1px solid var(--line)}
+.hbar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end}
+.hbar{width:100%;background:var(--brand);border-radius:3px 3px 0 0;min-height:2px;transition:height .2s}
+.hlabel{font-size:.65rem;color:var(--mute);margin-top:4px}
+.drop-zone{border:2px dashed var(--line);border-radius:10px;padding:12px;margin-bottom:10px;transition:.15s;background:var(--bg)}
+.drop-zone.over{border-color:var(--brand);background:var(--win)}
+.drop-zone.active{border-color:var(--brand);border-style:solid;background:var(--win)}
+.drag-item{background:var(--brand);color:var(--bg);padding:12px 14px;border-radius:10px;cursor:grab;font-weight:600;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;user-select:none}
+.drag-item:active{cursor:grabbing}
+.preview-box{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.banner-preview{width:100%;object-fit:cover;border-radius:8px;margin-bottom:12px;display:block;border:1px solid var(--line)}
+.banner-square{aspect-ratio:1/1;max-width:260px}
+.banner-vertical{aspect-ratio:3/4;max-width:220px}
+.banner-rectangle{aspect-ratio:16/9;max-width:100%}
+.auth-box{max-width:420px;margin:60px auto}
+.row-inline{display:flex;gap:8px;align-items:center}
+.row-inline input[type="checkbox"]{width:auto;margin:0}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <!-- AUTH VIEW -->
+  <section id="auth-view" class="card auth-box hidden">
+    <h1 id="auth-title">Painel Master</h1>
+    <p id="auth-desc" class="mute" style="margin-bottom:16px"></p>
+    <form id="auth-form">
+      <label>E-mail do Master<input id="auth-email" type="email" required placeholder="master@seudominio.com"></label>
+      <label>Senha<input id="auth-pass" type="password" required minlength="4" placeholder="Mínimo 4 caracteres"></label>
+      <label id="auth-pass2-wrap" class="hidden">Confirmar senha<input id="auth-pass2" type="password" placeholder="Repita a senha"></label>
+      <p id="auth-err" style="color:var(--danger);font-size:.85rem;margin:6px 0"></p>
+      <button type="submit" id="auth-btn" style="width:100%;justify-content:center;margin-top:8px">Entrar</button>
+    </form>
+  </section>
+
+  <!-- DASHBOARD VIEW -->
+  <section id="app-view" class="hidden">
+    <header class="topbar">
+      <div>
+        <h1>Painel Master</h1>
+        <span class="mute">Logado como <strong id="master-email-label"></strong> • <span class="badge">Armazenamento Local (Pronto para Supabase)</span></span>
+      </div>
+      <div class="row-inline">
+        <a href="index.html" target="_blank" style="text-decoration:none"><button type="button" class="sec sm">Abrir Site Principal ↗</button></a>
+        <button type="button" id="logout-btn" class="danger sm">Sair</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button type="button" class="tab active" data-tab="visitas">Visitas &amp; Locais</button>
+      <button type="button" class="tab" data-tab="crm">CRM &amp; Contatos</button>
+      <button type="button" class="tab" data-tab="formulario">Formulário &amp; Arrastar</button>
+      <button type="button" class="tab" data-tab="supabase">Banco de Dados (Supabase)</button>
+    </nav>
+
+    <!-- TAB: VISITAS -->
+    <div id="tab-visitas" class="tab-panel">
+      <div class="grid g-4">
+        <div class="card"><div class="mute">Total de Visitas</div><div class="kpi" id="kpi-total">0</div></div>
+        <div class="card"><div class="mute">Visitas Hoje</div><div class="kpi" id="kpi-hoje">0</div></div>
+        <div class="card"><div class="mute">Contatos no CRM</div><div class="kpi" id="kpi-leads">0</div></div>
+        <div class="card"><div class="mute">Horário de Pico</div><div class="kpi" id="kpi-pico">--h</div></div>
+      </div>
+
+      <div class="grid g-2">
+        <div class="card">
+          <h3>Visitas por Hora do Dia</h3>
+          <p class="mute">Distribuição de acessos por horário local do visitante</p>
+          <div id="hours-chart" class="hours-chart"></div>
+        </div>
+        <div class="card">
+          <h3>Locais e Seções Visitadas</h3>
+          <p class="mute">Onde os usuários estão acessando e navegando</p>
+          <div id="locations-list" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3>Registro Recente de Visitas</h3>
+          <button type="button" id="clear-visits-btn" class="danger sm">Limpar histórico</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Data</th><th>Hora</th><th>Local / Seção</th><th>Fuso / Idioma</th><th>Dispositivo</th><th>Origem</th></tr></thead>
+            <tbody id="visits-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: CRM -->
+    <div id="tab-crm" class="tab-panel hidden">
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px">
+          <div>
+            <h3 style="margin:0">Contatos Capturados (CRM)</h3>
+            <span class="mute">Dados salvos localmente e estruturados para sincronização futura com Supabase</span>
+          </div>
+          <div class="row-inline">
+            <select id="crm-filter" style="width:auto;margin:0">
+              <option value="all">Todos os status</option>
+              <option value="Novo">Novo</option>
+              <option value="Em contato">Em contato</option>
+              <option value="Convertido">Convertido</option>
+              <option value="Arquivado">Arquivado</option>
+            </select>
+            <button type="button" id="export-csv-btn" class="sec sm">Exportar CSV</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Data/Hora</th><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Obs.</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody id="crm-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: FORMULÁRIO & ARRASTAR -->
+    <div id="tab-formulario" class="tab-panel hidden">
+      <div class="grid g-2">
+        <div class="card">
+          <h3>Configurar Formulário de Captura</h3>
+          <div class="tabs" style="margin:10px 0 14px">
+            <button type="button" class="tab active slot-tab" data-slot="sidebar-right">1. Lado Direito</button>
+            <button type="button" class="tab slot-tab" data-slot="footer">2. Rodapé</button>
+          </div>
+          <label class="row-inline" style="margin:12px 0">
+            <input type="checkbox" id="cfg-enabled"> Ativar este formulário no site principal
+          </label>
+          <label>Título do formulário<input id="cfg-title" type="text"></label>
+          <label>Subtítulo<input id="cfg-subtitle" type="text"></label>
+          <label>Texto do botão<input id="cfg-btn" type="text"></label>
+          <label>Tamanho da fonte do formulário: <strong id="cfg-font-val">14px</strong>
+            <input id="cfg-font" type="range" min="11" max="22" step="1" value="14" style="padding:0;margin-top:6px">
+          </label>
+
+          <h4 style="margin:14px 0 8px">Campos do Formulário</h4>
+          <div id="fields-config"></div>
+
+          <h4 style="margin:14px 0 8px">Banner do Formulário</h4>
+          <label>Formato do Banner
+            <select id="cfg-banner-format">
+              <option value="square">Quadrado (1:1)</option>
+              <option value="vertical">Vertical (3:4)</option>
+              <option value="rectangle">Retangular (16:9)</option>
+            </select>
+          </label>
+          <label>URL da imagem (ou envie um arquivo abaixo)<input id="cfg-banner-url" type="url" placeholder="https://..."></label>
+          <label>Enviar imagem do computador<input id="cfg-banner-file" type="file" accept="image/*"></label>
+          <div id="banner-saved-badge" style="margin:6px 0"></div>
+          <div class="row-inline" style="margin-top:10px">
+            <button type="button" id="save-form-btn">Salvar Configurações</button>
+            <button type="button" id="remove-banner-btn" class="sec sm">Remover Banner</button>
+          </div>
+          <p id="save-msg" class="mute" style="margin-top:8px;color:var(--brand)"></p>
+        </div>
+
+        <div>
+          <div class="card">
+            <h3>Arrastar para o Site Principal</h3>
+            <p class="mute" style="margin-bottom:12px">Arraste o bloco abaixo e solte na posição desejada do site principal:</p>
+            <div id="draggable-form" class="drag-item" draggable="true">
+              <span>⠿ Formulário de Captura</span>
+              <span class="badge">Arraste-me</span>
+            </div>
+            <div id="drop-zones">
+              <div class="drop-zone" data-slot="sidebar-right"><strong>1. Lado Direito</strong> <span class="mute">(na lateral direita do site principal)</span></div>
+              <div class="drop-zone" data-slot="footer"><strong>2. Rodapé</strong> <span class="mute">(após o último botão da calculadora)</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Pré-visualização</h3>
+            <div id="form-preview" class="preview-box"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: SUPABASE -->
+    <div id="tab-supabase" class="tab-panel hidden">
+      <div class="grid g-2">
+        <div class="card">
+          <h3>Configurar Banco de Dados (Supabase)</h3>
+          <p class="mute" style="margin-bottom:12px">Conecte seu projeto Supabase para salvar automaticamente todas as visitas e contatos do CRM na nuvem.</p>
+          <label class="row-inline" style="margin:12px 0">
+            <input type="checkbox" id="sb-enabled"> Ativar envio automático para o Supabase
+          </label>
+          <label>Project URL (Supabase)
+            <input id="sb-url" type="url" placeholder="https://seu-projeto.supabase.co">
+          </label>
+          <label>Anon / Public Key (API Key)
+            <input id="sb-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
+          </label>
+          <div class="row-inline" style="margin-top:12px">
+            <button type="button" id="sb-save-btn">Salvar Supabase</button>
+            <button type="button" id="sb-test-btn" class="sec">Testar Conexão</button>
+          </div>
+          <p id="sb-msg" class="mute" style="margin-top:10px"></p>
+        </div>
+
+        <div class="card">
+          <h3>SQL das Tabelas no Supabase</h3>
+          <p class="mute" style="margin-bottom:8px">Cole e execute este SQL no <strong>SQL Editor</strong> do seu painel Supabase:</p>
+          <textarea id="sb-sql" rows="12" readonly style="font-family:monospace;font-size:.78rem">CREATE TABLE IF NOT EXISTS visits (
+  id text PRIMARY KEY,
+  timestamp timestamptz,
+  hour int,
+  date text,
+  time text,
+  location text,
+  timezone text,
+  locale text,
+  device text,
+  referrer text
+);
+
+CREATE TABLE IF NOT EXISTS leads (
+  id text PRIMARY KEY,
+  nome text,
+  telefone text,
+  email text,
+  observacao text,
+  "sourceLocation" text,
+  status text,
+  notes text,
+  "createdAt" timestamptz
+);</textarea>
+          <button type="button" id="sb-copy-sql" class="sec sm" style="margin-top:8px">Copiar SQL</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="store.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+function initAuth() {
+  if (QSStore.auth.isAuthenticated()) {
+    showApp();
+    return;
+  }
+  $('auth-view').classList.remove('hidden');
+  $('app-view').classList.add('hidden');
+
+  const isFirst = !QSStore.auth.hasMaster();
+  $('auth-title').textContent = isFirst ? 'Primeiro Acesso — Cadastro Master' : 'Acesso Master';
+  $('auth-desc').textContent = isFirst
+    ? 'Cadastre seu e-mail e senha de administrador para proteger o painel.'
+    : 'Entre com seu e-mail e senha Master cadastrados.';
+  $('auth-btn').textContent = isFirst ? 'Cadastrar e Entrar' : 'Entrar';
+  $('auth-pass2-wrap').classList.toggle('hidden', !isFirst);
+  $('auth-pass2').required = isFirst;
+}
+
+$('auth-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('auth-err').textContent = '';
+  const email = $('auth-email').value;
+  const pass = $('auth-pass').value;
+  const isFirst = !QSStore.auth.hasMaster();
+  try {
+    if (isFirst) {
+      if (pass !== $('auth-pass2').value) throw new Error('As senhas não coincidem.');
+      await QSStore.auth.registerMaster(email, pass);
+    } else {
+      await QSStore.auth.loginMaster(email, pass);
+    }
+    showApp();
+  } catch (err) {
+    $('auth-err').textContent = err.message;
+  }
+});
+
+$('logout-btn').addEventListener('click', () => {
+  QSStore.auth.logout();
+  location.reload();
+});
+
+function showApp() {
+  $('auth-view').classList.add('hidden');
+  $('app-view').classList.remove('hidden');
+  $('master-email-label').textContent = QSStore.auth.getMasterEmail() || '';
+  localStorage.setItem('qs_ignore_master_device', '1');
+  fetch('https://api.ipify.org?format=json')
+    .then(r => r.json())
+    .then(d => { if (d && d.ip) localStorage.setItem('qs_master_ip', d.ip); })
+    .catch(() => {});
+  renderVisits();
+  renderCRM();
+  loadFormConfigUI();
+  loadSupabaseUI();
+}
+
+// Tabs
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    btn.classList.add('active');
+    $('tab-' + btn.dataset.tab).classList.remove('hidden');
+    if (btn.dataset.tab === 'visitas') renderVisits();
+    if (btn.dataset.tab === 'crm') renderCRM();
+  });
+});
+
+// Visitas
+function renderVisits() {
+  const visits = QSStore.visits.getAll();
+  const leads = QSStore.leads.getAll();
+  const today = new Date().toLocaleDateString('pt-BR');
+  const todayCount = visits.filter(v => v.date === today).length;
+
+  $('kpi-total').textContent = visits.length;
+  $('kpi-hoje').textContent = todayCount;
+  $('kpi-leads').textContent = leads.length;
+
+  const hours = Array(24).fill(0);
+  const locs = {};
+  visits.forEach(v => {
+    hours[v.hour || 0]++;
+    const key = `${v.location} (${v.timezone})`;
+    locs[key] = (locs[key] || 0) + 1;
+  });
+
+  const maxH = Math.max(1, ...hours);
+  const peakHour = hours.indexOf(Math.max(...hours));
+  $('kpi-pico').textContent = visits.length ? `${String(peakHour).padStart(2, '0')}h` : '--h';
+
+  $('hours-chart').innerHTML = hours.map((c, h) => `
+    <div class="hbar-wrap" title="${String(h).padStart(2,'0')}h: ${c} visita(s)">
+      <div class="hbar" style="height:${Math.round((c / maxH) * 100)}%"></div>
+      <div class="hlabel">${h % 3 === 0 ? h + 'h' : ''}</div>
+    </div>
+  `).join('');
+
+  const locEntries = Object.entries(locs).sort((a, b) => b[1] - a[1]);
+  $('locations-list').innerHTML = locEntries.length
+    ? locEntries.map(([k, c]) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${k}</span><strong>${c}</strong></div>`).join('')
+    : '<p class="mute">Nenhuma visita registrada ainda. Abra o site principal para gerar registros.</p>';
+
+  $('visits-tbody').innerHTML = visits.slice(0, 50).map(v => `
+    <tr>
+      <td>${v.date}</td>
+      <td><strong>${v.time}</strong></td>
+      <td>${v.location}</td>
+      <td>${v.timezone} (${v.locale})</td>
+      <td>${v.device}</td>
+      <td>${v.referrer}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" class="mute">Sem visitas registradas.</td></tr>';
+}
+
+$('clear-visits-btn').addEventListener('click', () => {
+  if (confirm('Deseja limpar todo o histórico de visitas?')) {
+    QSStore.visits.clear();
+    renderVisits();
+  }
+});
+
+// CRM
+function renderCRM() {
+  const filter = $('crm-filter').value;
+  const leads = QSStore.leads.getAll().filter(l => filter === 'all' || l.status === filter);
+  $('crm-tbody').innerHTML = leads.map(l => `
+    <tr>
+      <td>${new Date(l.createdAt).toLocaleString('pt-BR')}</td>
+      <td><strong>${l.nome || '-'}</strong></td>
+      <td>${l.telefone || '-'}</td>
+      <td>${l.email || '-'}</td>
+      <td>${l.observacao || '-'}</td>
+      <td>
+        <select data-id="${l.id}" class="crm-status" style="width:auto;margin:0;padding:4px 8px">
+          ${['Novo','Em contato','Convertido','Arquivado'].map(s => `<option value="${s}" ${l.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td><button type="button" class="danger sm crm-del" data-id="${l.id}">Excluir</button></td>
+    </tr>
+  `).join('') || '<tr><td colspan="7" class="mute">Nenhum contato encontrado.</td></tr>';
+
+  document.querySelectorAll('.crm-status').forEach(sel => {
+    sel.addEventListener('change', () => QSStore.leads.update(sel.dataset.id, { status: sel.value }));
+  });
+  document.querySelectorAll('.crm-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      QSStore.leads.remove(btn.dataset.id);
+      renderCRM();
+      renderVisits();
+    });
+  });
+}
+$('crm-filter').addEventListener('change', renderCRM);
+
+$('export-csv-btn').addEventListener('click', () => {
+  const leads = QSStore.leads.getAll();
+  const rows = [['Data', 'Nome', 'Telefone', 'Email', 'Observacao', 'Status']];
+  leads.forEach(l => rows.push([l.createdAt, l.nome, l.telefone, l.email, l.observacao, l.status]));
+  const csv = rows.map(r => r.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'contatos-crm.csv';
+  a.click();
+});
+
+// Form Builder & Drag-and-Drop (independente por local)
+let activeSlot = 'sidebar-right';
+let currentConfig = QSStore.formConfig.getSlot(activeSlot);
+
+document.querySelectorAll('.slot-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activeSlot = btn.dataset.slot;
+    document.querySelectorAll('.slot-tab').forEach(b => b.classList.toggle('active', b.dataset.slot === activeSlot));
+    loadFormConfigUI();
+  });
+});
+
+function loadFormConfigUI() {
+  currentConfig = QSStore.formConfig.getSlot(activeSlot);
+  $('cfg-enabled').checked = currentConfig.enabled;
+  $('cfg-title').value = currentConfig.title;
+  $('cfg-subtitle').value = currentConfig.subtitle;
+  $('cfg-btn').value = currentConfig.buttonText;
+  const fs = currentConfig.fontSize || 14;
+  $('cfg-font').value = fs;
+  $('cfg-font-val').textContent = fs + 'px';
+  $('cfg-banner-format').value = currentConfig.bannerFormat || 'square';
+  $('cfg-banner-url').value = (currentConfig.bannerUrl && !currentConfig.bannerUrl.startsWith('data:')) ? currentConfig.bannerUrl : '';
+  updateBannerBadge();
+
+  const fieldKeys = [
+    ['nome', 'Nome'],
+    ['telefone', 'Telefone / WhatsApp'],
+    ['email', 'E-mail'],
+    ['observacao', 'Observação / Profissão']
+  ];
+  $('fields-config').innerHTML = fieldKeys.map(([k, label]) => {
+    const f = currentConfig.fields[k] || { enabled: false, required: false, label };
+    return `
+      <div class="row-inline" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)">
+        <label class="row-inline" style="margin:0"><input type="checkbox" class="f-en" data-k="${k}" ${f.enabled?'checked':''}> ${label}</label>
+        <label class="row-inline" style="margin:0;font-weight:400"><input type="checkbox" class="f-req" data-k="${k}" ${f.required?'checked':''}> Obrigatório</label>
+      </div>
+    `;
+  }).join('');
+
+  updateDropZonesUI();
+  renderPreview();
+}
+
+function updateBannerBadge() {
+  $('banner-saved-badge').innerHTML = currentConfig.bannerUrl
+    ? `<div style="display:flex;align-items:center;gap:8px"><img src="${currentConfig.bannerUrl}" style="width:42px;height:42px;object-fit:cover;border-radius:6px;border:1px solid var(--line)"><span class="badge">✓ Imagem salva</span></div>`
+    : '';
+}
+
+$('cfg-banner-file').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 600;
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      currentConfig.bannerUrl = canvas.toDataURL('image/jpeg', 0.82);
+      currentConfig.banners = [{ url: currentConfig.bannerUrl, format: currentConfig.bannerFormat || 'square' }];
+      try {
+        QSStore.formConfig.saveSlot(activeSlot, currentConfig);
+      } catch (err) {
+        alert('Erro ao salvar imagem: espaço local insuficiente.');
+      }
+      updateBannerBadge();
+      renderPreview();
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+$('remove-banner-btn').addEventListener('click', () => {
+  currentConfig.bannerUrl = '';
+  currentConfig.banners = [];
+  $('cfg-banner-url').value = '';
+  $('cfg-banner-file').value = '';
+  QSStore.formConfig.saveSlot(activeSlot, currentConfig);
+  updateBannerBadge();
+  renderPreview();
+});
+
+function syncConfigFromUI() {
+  currentConfig.enabled = $('cfg-enabled').checked;
+  currentConfig.title = $('cfg-title').value;
+  currentConfig.subtitle = $('cfg-subtitle').value;
+  currentConfig.buttonText = $('cfg-btn').value;
+  currentConfig.fontSize = parseInt($('cfg-font').value, 10) || 14;
+  $('cfg-font-val').textContent = currentConfig.fontSize + 'px';
+  currentConfig.bannerFormat = $('cfg-banner-format').value;
+  if ($('cfg-banner-url').value.trim()) {
+    currentConfig.bannerUrl = $('cfg-banner-url').value.trim();
+  }
+  currentConfig.banners = currentConfig.bannerUrl ? [{ url: currentConfig.bannerUrl, format: currentConfig.bannerFormat }] : [];
+  document.querySelectorAll('.f-en').forEach(cb => {
+    const k = cb.dataset.k;
+    currentConfig.fields[k].enabled = cb.checked;
+  });
+  document.querySelectorAll('.f-req').forEach(cb => {
+    const k = cb.dataset.k;
+    currentConfig.fields[k].required = cb.checked;
+  });
+}
+
+$('save-form-btn').addEventListener('click', () => {
+  syncConfigFromUI();
+  QSStore.formConfig.saveSlot(activeSlot, currentConfig);
+  updateBannerBadge();
+  renderPreview();
+  $('save-msg').textContent = 'Configurações salvas! Já está ativo no site principal.';
+  setTimeout(() => $('save-msg').textContent = '', 3000);
+});
+
+['cfg-title','cfg-subtitle','cfg-btn','cfg-font','cfg-banner-format','cfg-banner-url'].forEach(id => {
+  $(id).addEventListener('input', () => { syncConfigFromUI(); updateBannerBadge(); renderPreview(); });
+});
+$('fields-config').addEventListener('change', () => { syncConfigFromUI(); renderPreview(); });
+
+function renderPreview() {
+  const c = currentConfig;
+  const fs = c.fontSize || 14;
+  const cls = c.bannerFormat === 'vertical' ? 'banner-vertical' : c.bannerFormat === 'rectangle' ? 'banner-rectangle' : 'banner-square';
+  const bannerHtml = c.bannerUrl ? `<img src="${c.bannerUrl}" alt="Banner" class="banner-preview ${cls}">` : '';
+  const fieldsHtml = Object.entries(c.fields)
+    .filter(([, f]) => f.enabled)
+    .map(([, f]) => `<label style="font-size:${fs * 0.9}px">${f.label}${f.required ? ' *' : ''}<input disabled placeholder="${f.label}" style="font-size:${fs}px"></label>`)
+    .join('');
+
+  $('form-preview').innerHTML = `
+    <div style="font-size:${fs}px">
+      ${bannerHtml}
+      <h3 style="margin-bottom:4px;font-size:${fs * 1.2}px">${c.title || 'Título do formulário'}</h3>
+      <p class="mute" style="margin-bottom:12px;font-size:${fs * 0.9}px">${c.subtitle || ''}</p>
+      ${fieldsHtml}
+      <button type="button" style="margin-top:8px;font-size:${fs}px">${c.buttonText || 'Enviar'}</button>
+    </div>
+  `;
+}
+
+// Drag and Drop
+const dragEl = $('draggable-form');
+dragEl.addEventListener('dragstart', e => {
+  e.dataTransfer.setData('text/plain', 'capture-form');
+});
+
+document.querySelectorAll('.drop-zone').forEach(zone => {
+  zone.addEventListener('dragover', e => {
+    e.preventDefault();
+    zone.classList.add('over');
+  });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('over');
+    activeSlot = zone.dataset.slot;
+    document.querySelectorAll('.slot-tab').forEach(b => b.classList.toggle('active', b.dataset.slot === activeSlot));
+    loadFormConfigUI();
+  });
+  zone.addEventListener('click', () => {
+    activeSlot = zone.dataset.slot;
+    document.querySelectorAll('.slot-tab').forEach(b => b.classList.toggle('active', b.dataset.slot === activeSlot));
+    loadFormConfigUI();
+  });
+});
+
+function updateDropZonesUI() {
+  document.querySelectorAll('.drop-zone').forEach(z => {
+    z.classList.toggle('active', z.dataset.slot === activeSlot);
+  });
+}
+
+initAuth();
+
+function loadSupabaseUI() {
+  const cfg = QSStore.supabaseConfig.get();
+  $('sb-enabled').checked = !!cfg.enabled;
+  $('sb-url').value = cfg.url || '';
+  $('sb-key').value = cfg.anonKey || '';
+}
+
+$('sb-save-btn').addEventListener('click', () => {
+  QSStore.supabaseConfig.save({
+    enabled: $('sb-enabled').checked,
+    url: $('sb-url').value,
+    anonKey: $('sb-key').value
+  });
+  $('sb-msg').style.color = 'var(--brand)';
+  $('sb-msg').textContent = 'Configurações do Supabase salvas!';
+});
+
+$('sb-test-btn').addEventListener('click', async () => {
+  QSStore.supabaseConfig.save({
+    enabled: $('sb-enabled').checked,
+    url: $('sb-url').value,
+    anonKey: $('sb-key').value
+  });
+  $('sb-msg').style.color = 'var(--mute)';
+  $('sb-msg').textContent = 'Testando conexão...';
+  try {
+    await QSStore.supabaseConfig.testConnection();
+    $('sb-msg').style.color = 'var(--brand)';
+    $('sb-msg').textContent = 'Conexão com o Supabase funcionando!';
+  } catch (err) {
+    $('sb-msg').style.color = 'var(--danger)';
+    $('sb-msg').textContent = err.message;
+  }
+});
+
+$('sb-copy-sql').addEventListener('click', () => {
+  navigator.clipboard.writeText($('sb-sql').value);
+  $('sb-copy-sql').textContent = 'Copiado!';
+  setTimeout(() => $('sb-copy-sql').textContent = 'Copiar SQL', 2000);
+});
+</script>
+</body>
+</html>

@@ -193,5 +193,135 @@ ${[["I","Anexo I (comércio)"],["III","Anexo III (Fator R de 28% ou mais)"],["IV
 $("vt").onclick=()=>{document.body.classList.add("tb");scrollTo(0,0)};
 $("vv").onclick=()=>{document.body.classList.remove("tb");scrollTo(0,0)};
 </script>
+<script src="store.js"></script>
+<script>
+(function(){
+  if (!window.QSStore) return;
+  QSStore.visits.record("Calculadora Principal");
+  const vt = document.getElementById("vt");
+  if (vt) vt.addEventListener("click", () => QSStore.visits.record("Tabelas INSS/IR/Simples"));
+  const gerar = document.getElementById("gerar");
+  if (gerar) gerar.addEventListener("click", () => QSStore.visits.record("Relatório Gerado"));
+
+  function buildCaptureBox(cfg, boxId) {
+    const box = document.createElement("section");
+    box.id = boxId;
+    box.className = "s no";
+    box.style.marginTop = "20px";
+
+    const fs = cfg.fontSize || 14;
+    const validBanners = (cfg.banners || []).filter(b => b && b.url && b.url.trim());
+    const bannerList = validBanners.length
+      ? validBanners.slice(0, 3)
+      : (cfg.bannerUrl ? [{ url: cfg.bannerUrl, format: cfg.bannerFormat }] : []);
+
+    const bannerHtml = bannerList.map(b => {
+      const ratio = b.format === 'vertical' ? '3/4' : b.format === 'rectangle' ? '16/9' : '1/1';
+      const w = b.format === 'vertical' ? '260px' : 'calc(100% + 32px)';
+      const rad = b.format === 'vertical' ? '8px' : '10px 10px 0 0';
+      const m = b.format === 'vertical' ? '0 auto 12px' : '-16px -16px 12px -16px';
+      return `<img src="${b.url}" alt="Banner" style="width:${w};max-width:none;object-fit:cover;border-radius:${rad};margin:${m};display:block;aspect-ratio:${ratio};${b.format === 'vertical' ? 'border:1px solid var(--line)' : ''}">`;
+    }).join("");
+
+    const fieldsHtml = Object.entries(cfg.fields)
+      .filter(([, f]) => f.enabled)
+      .map(([k, f]) => {
+        const type = k === "email" ? "email" : k === "telefone" ? "tel" : "text";
+        return `<label style="margin-top:4px;text-align:left;font-size:${Math.round(fs * 0.86)}px">${f.label}${f.required ? " *" : ""}<input name="${k}" type="${type}" ${f.required ? "required" : ""} placeholder="${f.label}" style="padding:6px 9px;margin-top:2px;font-size:${fs}px"></label>`;
+      }).join("");
+
+    box.innerHTML = `
+      ${bannerHtml}
+      <h3 style="margin-bottom:2px;text-align:center;font-size:${Math.round(fs * 1.15)}px">${cfg.title}</h3>
+      <p class="m" style="margin-bottom:6px;text-align:center;font-size:${Math.round(fs * 0.86)}px">${cfg.subtitle}</p>
+      <form class="qs-capture-form">
+        ${fieldsHtml}
+        <button type="submit" style="margin-top:8px;width:100%;padding:8px 12px;font-size:${fs}px">${cfg.buttonText || "Enviar"}</button>
+        <p class="qs-capture-msg" style="margin-top:4px;font-size:${Math.round(fs * 0.86)}px;color:var(--brand);text-align:center"></p>
+      </form>
+    `;
+
+    box.querySelector(".qs-capture-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const fd = new FormData(this);
+      QSStore.leads.add({
+        nome: fd.get("nome") || "",
+        telefone: fd.get("telefone") || "",
+        email: fd.get("email") || "",
+        observacao: fd.get("observacao") || "",
+        sourceLocation: cfg.placement
+      });
+      this.reset();
+      box.querySelector(".qs-capture-msg").textContent = "Contato enviado com sucesso! Em breve entraremos em contato.";
+    });
+
+    return box;
+  }
+
+  function renderCaptureBox() {
+    ["qs-capture-box", "qs-capture-footer"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    });
+    const main = document.querySelector("main");
+    const oldLayout = document.getElementById("qs-layout-wrap");
+    if (oldLayout) {
+      oldLayout.parentNode.insertBefore(main, oldLayout);
+      oldLayout.remove();
+      main.style.margin = "";
+      main.style.flex = "";
+      main.style.minWidth = "";
+    }
+
+    const sidebarCfg = QSStore.formConfig.getSlot("sidebar-right");
+    const footerCfg = QSStore.formConfig.getSlot("footer");
+
+    if (sidebarCfg.enabled) {
+      const sideBox = buildCaptureBox(sidebarCfg, "qs-capture-box");
+      if (window.innerWidth >= 768) {
+        const layout = document.createElement("div");
+        layout.id = "qs-layout-wrap";
+        layout.style.cssText = "display:flex;justify-content:center;align-items:flex-start;gap:24px;max-width:1200px;margin:auto;padding:0 20px";
+        main.style.margin = "0";
+        main.style.flex = "1";
+        main.style.minWidth = "0";
+        main.parentNode.insertBefore(layout, main);
+        layout.appendChild(main);
+        sideBox.style.cssText = "width:340px;flex-shrink:0;position:sticky;top:4vh;margin-top:4vh;padding:16px;overflow:hidden";
+        layout.appendChild(sideBox);
+      } else {
+        const gerarBtn = document.getElementById("gerar");
+        const btnRow = gerarBtn ? gerarBtn.closest("p") : null;
+        if (btnRow) btnRow.after(sideBox);
+        else main.append(sideBox);
+      }
+    }
+
+    if (footerCfg.enabled) {
+      const footBox = buildCaptureBox(footerCfg, "qs-capture-footer");
+      footBox.style.padding = "16px";
+      footBox.style.overflow = "hidden";
+      const gerarBtn = document.getElementById("gerar");
+      const btnRow = gerarBtn ? gerarBtn.closest("p") : null;
+      if (btnRow) btnRow.after(footBox);
+      else main.append(footBox);
+    }
+  }
+
+  renderCaptureBox();
+  window.addEventListener("focus", renderCaptureBox);
+  window.addEventListener("storage", (e) => {
+    if (e.key === "qs_capture_form_config" || e.key === "qs_capture_form_footer") renderCaptureBox();
+  });
+  let lastWide = window.innerWidth >= 768;
+  window.addEventListener("resize", () => {
+    const nowWide = window.innerWidth >= 768;
+    if (nowWide !== lastWide) {
+      lastWide = nowWide;
+      renderCaptureBox();
+    }
+  });
+})();
+</script>
 </body>
 </html>
