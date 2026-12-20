@@ -40,7 +40,8 @@
           'Content-Type': 'application/json',
           'Prefer': 'return=minimal'
         }),
-        body: JSON.stringify(row)
+        body: JSON.stringify(row),
+        keepalive: true
       });
       return res.ok;
     } catch {
