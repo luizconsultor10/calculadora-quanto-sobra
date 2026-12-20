@@ -130,10 +130,14 @@
         const cfg = getSupabaseConfig();
         if (!cfg.url || !cfg.anonKey) throw new Error('Preencha a URL e a Anon Key do Supabase.');
         const base = cfg.url.replace(/\/+$/, '');
-        const res = await fetch(`${base}/rest/v1/`, {
+        const res = await fetch(`${base}/rest/v1/leads?select=id&limit=1`, {
           headers: getSupabaseHeaders(cfg.anonKey)
         });
-        if (!res.ok) throw new Error(`Erro HTTP ${res.status} ao conectar no Supabase. Confira se a URL e a chave anon/publishable estão corretas.`);
+        if (!res.ok) {
+          let detail = '';
+          try { detail = await res.text(); } catch {}
+          throw new Error(`Erro HTTP ${res.status} ao conectar no Supabase. ${detail}`);
+        }
         return true;
       }
     },
