@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -89,7 +89,6 @@ th{font-weight:600;color:var(--mute)}
       <button type="button" class="tab active" data-tab="visitas">Visitas &amp; Locais</button>
       <button type="button" class="tab" data-tab="crm">CRM &amp; Contatos</button>
       <button type="button" class="tab" data-tab="formulario">Formulário &amp; Arrastar</button>
-      <button type="button" class="tab" data-tab="supabase">Banco de Dados (Supabase)</button>
       <button type="button" class="tab" data-tab="seguranca">Segurança &amp; Usuários</button>
     </nav>
 
@@ -232,65 +231,6 @@ th{font-weight:600;color:var(--mute)}
             <h3>Pré-visualização</h3>
             <div id="form-preview" class="preview-box"></div>
           </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB: SUPABASE -->
-    <div id="tab-supabase" class="tab-panel hidden">
-      <div class="grid g-2">
-        <div class="card">
-          <h3>Configurar Banco de Dados (Supabase)</h3>
-          <p class="mute" style="margin-bottom:12px">Conecte seu projeto Supabase para salvar automaticamente todas as visitas e contatos do CRM na nuvem.</p>
-          <label class="row-inline" style="margin:12px 0">
-            <input type="checkbox" id="sb-enabled"> Ativar envio automático para o Supabase
-          </label>
-          <label>Project URL (Supabase)
-            <input id="sb-url" type="url" placeholder="https://seu-projeto.supabase.co">
-          </label>
-          <label>Anon / Public Key (API Key)
-            <input id="sb-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6...">
-          </label>
-          <div class="row-inline" style="margin-top:12px">
-            <button type="button" id="sb-save-btn">Salvar Supabase</button>
-            <button type="button" id="sb-test-btn" class="sec">Testar Conexão</button>
-          </div>
-          <p id="sb-msg" class="mute" style="margin-top:10px"></p>
-        </div>
-
-        <div class="card">
-          <h3>SQL das Tabelas no Supabase</h3>
-          <p class="mute" style="margin-bottom:8px">Cole e execute este SQL no <strong>SQL Editor</strong> do seu painel Supabase:</p>
-          <textarea id="sb-sql" rows="12" readonly style="font-family:monospace;font-size:.78rem">CREATE TABLE IF NOT EXISTS visits (
-  id text PRIMARY KEY,
-  timestamp timestamptz,
-  hour int,
-  date text,
-  time text,
-  location text,
-  timezone text,
-  locale text,
-  device text,
-  referrer text
-);
-
-CREATE TABLE IF NOT EXISTS leads (
-  id text PRIMARY KEY,
-  nome text,
-  telefone text,
-  email text,
-  observacao text,
-  "sourceLocation" text,
-  status text,
-  notes text,
-  "createdAt" timestamptz
-);
-
-CREATE TABLE IF NOT EXISTS form_configs (
-  id text PRIMARY KEY,
-  config jsonb
-);</textarea>
-          <button type="button" id="sb-copy-sql" class="sec sm" style="margin-top:8px">Copiar SQL</button>
         </div>
       </div>
     </div>
@@ -454,7 +394,6 @@ function showApp() {
   renderVisits();
   renderCRM();
   loadFormConfigUI();
-  loadSupabaseUI();
   loadSecurityUI();
 }
 
@@ -776,47 +715,6 @@ function updateDropZonesUI() {
 }
 
 initAuth();
-
-function loadSupabaseUI() {
-  const cfg = QSStore.supabaseConfig.get();
-  $('sb-enabled').checked = !!cfg.enabled;
-  $('sb-url').value = cfg.url || '';
-  $('sb-key').value = cfg.anonKey || '';
-}
-
-$('sb-save-btn').addEventListener('click', () => {
-  QSStore.supabaseConfig.save({
-    enabled: $('sb-enabled').checked,
-    url: $('sb-url').value,
-    anonKey: $('sb-key').value
-  });
-  $('sb-msg').style.color = 'var(--brand)';
-  $('sb-msg').textContent = 'Configurações do Supabase salvas!';
-});
-
-$('sb-test-btn').addEventListener('click', async () => {
-  QSStore.supabaseConfig.save({
-    enabled: $('sb-enabled').checked,
-    url: $('sb-url').value,
-    anonKey: $('sb-key').value
-  });
-  $('sb-msg').style.color = 'var(--mute)';
-  $('sb-msg').textContent = 'Testando conexão...';
-  try {
-    await QSStore.supabaseConfig.testConnection();
-    $('sb-msg').style.color = 'var(--brand)';
-    $('sb-msg').textContent = 'Conexão com o Supabase funcionando!';
-  } catch (err) {
-    $('sb-msg').style.color = 'var(--danger)';
-    $('sb-msg').textContent = err.message;
-  }
-});
-
-$('sb-copy-sql').addEventListener('click', () => {
-  navigator.clipboard.writeText($('sb-sql').value);
-  $('sb-copy-sql').textContent = 'Copiado!';
-  setTimeout(() => $('sb-copy-sql').textContent = 'Copiar SQL', 2000);
-});
 
 // Segurança, 2FA e Usuários
 function loadSecurityUI() {
