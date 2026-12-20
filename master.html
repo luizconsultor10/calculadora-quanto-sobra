@@ -305,6 +305,10 @@ th{font-weight:600;color:var(--mute)}
 const $ = id => document.getElementById(id);
 
 function initAuth() {
+  if (new URLSearchParams(window.location.search).get('reset2fa') === '1') {
+    localStorage.removeItem('qs_2fa_config');
+    history.replaceState(null, '', window.location.pathname);
+  }
   if (QSStore.auth.isAuthenticated()) {
     showApp();
     return;
