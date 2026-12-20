@@ -325,6 +325,26 @@ function initAuth() {
 let pendingLogin = null;
 let expected2FACode = '';
 
+async function verifyTOTP(base32Secret, code) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const clean = base32Secret.toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = '';
+  for (const ch of clean) bits += alphabet.indexOf(ch).toString(2).padStart(5, '0');
+  const keyBytes = new Uint8Array(Math.floor(bits.length / 8));
+  for (let i = 0; i < keyBytes.length; i++) keyBytes[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+  const cryptoKey = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const nowStep = Math.floor(Date.now() / 1000 / 30);
+  for (let offset = -1; offset <= 1; offset++) {
+    const buf = new ArrayBuffer(8);
+    new DataView(buf).setUint32(4, nowStep + offset, false);
+    const sig = new Uint8Array(await crypto.subtle.sign('HMAC', cryptoKey, buf));
+    const o = sig[sig.length - 1] & 0x0f;
+    const bin = ((sig[o] & 0x7f) << 24) | ((sig[o + 1] & 0xff) << 16) | ((sig[o + 2] & 0xff) << 8) | (sig[o + 3] & 0xff);
+    if (String(bin % 1000000).padStart(6, '0') === code) return true;
+  }
+  return false;
+}
+
 $('forgot-pass-btn').addEventListener('click', async () => {
   const email = ($('auth-email').value || 'oconsultordigital@yahoo.com.br').trim();
   const msgEl = $('forgot-pass-msg');
@@ -384,7 +404,7 @@ $('auth-form').addEventListener('submit', async e => {
         $('auth-2fa-wrap').classList.remove('hidden');
         $('auth-2fa-code').required = true;
         $('auth-2fa-hint').textContent = tfa.method === 'app'
-          ? `Insira o código de 6 dígitos do seu App Autenticador (código de teste local: ${expected2FACode}).`
+          ? 'Insira o código de 6 dígitos do seu App Autenticador (Google Authenticator / Authy).'
           : `Código enviado para ${res.email} (código de teste local: ${expected2FACode}).`;
         $('auth-btn').textContent = 'Verificar 2FA';
         return;
@@ -393,7 +413,13 @@ $('auth-form').addEventListener('submit', async e => {
       showApp();
     } else {
       const code = $('auth-2fa-code').value.trim();
-      if (code !== expected2FACode) throw new Error('Código 2FA inválido.');
+      const tfa = QSStore.auth.get2FA();
+      if (tfa.method === 'app' && tfa.secret) {
+        const ok = await verifyTOTP(tfa.secret, code);
+        if (!ok) throw new Error('Código 2FA inválido.');
+      } else if (code !== expected2FACode) {
+        throw new Error('Código 2FA inválido.');
+      }
       QSStore.auth.completeLogin(pendingLogin.email, pendingLogin.role);
       pendingLogin = null;
       showApp();
