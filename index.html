@@ -243,10 +243,12 @@ $("vv").onclick=()=>{document.body.classList.remove("tb");scrollTo(0,0)};
       </form>
     `;
 
-    box.querySelector(".qs-capture-form").addEventListener("submit", function(e) {
+    box.querySelector(".qs-capture-form").addEventListener("submit", async function(e) {
       e.preventDefault();
       const fd = new FormData(this);
-      QSStore.leads.add({
+      const btn = this.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      await QSStore.leads.addAsync({
         nome: fd.get("nome") || "",
         telefone: fd.get("telefone") || "",
         email: fd.get("email") || "",
@@ -254,6 +256,7 @@ $("vv").onclick=()=>{document.body.classList.remove("tb");scrollTo(0,0)};
         sourceLocation: cfg.placement
       });
       this.reset();
+      if (btn) btn.disabled = false;
       box.querySelector(".qs-capture-msg").textContent = "Contato enviado com sucesso! Em breve entraremos em contato.";
 
       if (cfg.redirectType === "whatsapp") {

@@ -312,7 +312,12 @@
         };
         leads.unshift(item);
         writeJSON(KEYS.LEADS, leads);
-        supabaseInsert('leads', item);
+        item._syncPromise = supabaseInsert('leads', item);
+        return item;
+      },
+      async addAsync(lead) {
+        const item = this.add(lead);
+        await item._syncPromise;
         return item;
       },
       update(id, patch) {
