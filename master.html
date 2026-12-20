@@ -264,6 +264,9 @@ th{font-weight:600;color:var(--mute)}
           <div id="tfa-secret-box" class="hidden" style="background:var(--bg);padding:10px;border-radius:8px;border:1px solid var(--line);margin-bottom:10px">
             <div class="mute">Chave secreta para o App Autenticador:</div>
             <strong id="tfa-secret-val" style="font-family:monospace;letter-spacing:1px"></strong>
+            <div style="margin-top:10px;text-align:center">
+              <img id="tfa-qr-img" alt="QR Code 2FA" style="width:180px;height:180px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:6px">
+            </div>
           </div>
           <button type="button" id="tfa-save-btn" class="sec">Salvar 2FA</button>
           <p id="tfa-msg" class="mute" style="margin-top:8px"></p>
@@ -789,6 +792,9 @@ function update2FASecretUI(secret) {
       secret = Array.from({ length: 16 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
     }
     $('tfa-secret-val').textContent = secret;
+    const email = QSStore.auth.getMasterEmail ? QSStore.auth.getMasterEmail() : 'oconsultordigital@yahoo.com.br';
+    const otpauth = `otpauth://totp/QuantoSobra:${encodeURIComponent(email)}?secret=${secret}&issuer=QuantoSobra`;
+    $('tfa-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(otpauth)}`;
   }
 }
 $('tfa-method').addEventListener('change', () => update2FASecretUI(QSStore.auth.get2FA().secret));
