@@ -325,7 +325,7 @@
         if (!cfg.enabled || !cfg.url || !cfg.anonKey) return false;
         try {
           const base = cfg.url.replace(/\/+$/, '');
-          const res = await fetch(`${base}/rest/v1/leads?select=*&order=created_at.desc`, {
+          const res = await fetch(`${base}/rest/v1/leads?select=*&order=createdAt.desc`, {
             headers: getSupabaseHeaders(cfg.anonKey)
           });
           if (!res.ok) return false;
@@ -342,10 +342,10 @@
               telefone: r.telefone || prev.telefone || '',
               email: r.email || prev.email || '',
               observacao: r.observacao || prev.observacao || '',
-              sourceLocation: r.source_location || prev.sourceLocation || 'Site Principal',
-              status: prev.status || 'Novo',
-              notes: prev.notes || '',
-              createdAt: r.created_at || prev.createdAt || new Date().toISOString()
+              sourceLocation: r.sourceLocation || r.source_location || prev.sourceLocation || 'Site Principal',
+              status: r.status || prev.status || 'Novo',
+              notes: r.notes || prev.notes || '',
+              createdAt: r.createdAt || r.created_at || prev.createdAt || new Date().toISOString()
             });
           });
           const merged = Array.from(byId.values()).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
