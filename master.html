@@ -147,6 +147,7 @@ th{font-weight:600;color:var(--mute)}
               <option value="Arquivado">Arquivado</option>
             </select>
             <button type="button" id="export-csv-btn" class="sec sm">Exportar CSV</button>
+            <button type="button" id="delete-all-leads-btn" class="danger sm">Excluir Todos</button>
           </div>
         </div>
         <div style="overflow-x:auto">
@@ -530,6 +531,8 @@ function renderCRM() {
   });
   document.querySelectorAll('.crm-del').forEach(btn => {
     btn.addEventListener('click', () => {
+      const resp = prompt('Para confirmar a exclusão deste contato, digite a palavra: deletar');
+      if (resp === null || resp.trim().toLowerCase() !== 'deletar') return;
       QSStore.leads.remove(btn.dataset.id);
       renderCRM();
       renderVisits();
@@ -537,6 +540,16 @@ function renderCRM() {
   });
 }
 $('crm-filter').addEventListener('change', renderCRM);
+
+$('delete-all-leads-btn').addEventListener('click', () => {
+  const total = QSStore.leads.getAll().length;
+  if (!total) return alert('Não há contatos para excluir.');
+  const resp = prompt(`ATENÇÃO: Isso excluirá TODOS os ${total} contatos.\nPara confirmar, digite a palavra: deletar`);
+  if (resp === null || resp.trim().toLowerCase() !== 'deletar') return;
+  QSStore.leads.removeAll();
+  renderCRM();
+  renderVisits();
+});
 
 $('export-csv-btn').addEventListener('click', () => {
   const leads = QSStore.leads.getAll();

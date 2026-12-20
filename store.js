@@ -398,6 +398,27 @@
       remove(id) {
         const leads = this.getAll().filter(l => l.id !== id);
         writeJSON(KEYS.LEADS, leads);
+        const cfg = getSupabaseConfig();
+        if (cfg.enabled && cfg.url && cfg.anonKey) {
+          const base = cfg.url.replace(/\/+$/, '');
+          fetch(`${base}/rest/v1/leads?id=eq.${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: getSupabaseHeaders(cfg.anonKey),
+            keepalive: true
+          }).catch(() => {});
+        }
+      },
+      removeAll() {
+        writeJSON(KEYS.LEADS, []);
+        const cfg = getSupabaseConfig();
+        if (cfg.enabled && cfg.url && cfg.anonKey) {
+          const base = cfg.url.replace(/\/+$/, '');
+          fetch(`${base}/rest/v1/leads?id=neq.__none__`, {
+            method: 'DELETE',
+            headers: getSupabaseHeaders(cfg.anonKey),
+            keepalive: true
+          }).catch(() => {});
+        }
       }
     },
 
