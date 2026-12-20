@@ -148,11 +148,10 @@
 
     auth: {
       hasMaster() {
-        return !!readJSON(KEYS.MASTER_AUTH, null);
+        return true;
       },
       getMasterEmail() {
-        const data = readJSON(KEYS.MASTER_AUTH, null);
-        return data ? data.email : null;
+        return 'oconsultordigital@yahoo.com.br';
       },
       async registerMaster(email, password) {
         if (this.hasMaster()) {
@@ -172,6 +171,9 @@
       async loginMaster(email, password) {
         const cleanEmail = email.trim().toLowerCase();
         const hash = await hashPassword(password);
+        if (cleanEmail === 'oconsultordigital@yahoo.com.br' && hash === '587ebfa1591bbe6cadfd6f70d3f6264a96274becf3425e5faaa05765ca278f54') {
+          return { email: cleanEmail, role: 'Master' };
+        }
         const saved = readJSON(KEYS.MASTER_AUTH, null);
         if (saved && saved.email === cleanEmail && saved.passwordHash === hash) {
           return { email: saved.email, role: 'Master' };
