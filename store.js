@@ -215,6 +215,26 @@
         if (error) throw new Error(error.message);
         return true;
       },
+      async sendEmail2FA(email) {
+        if (!window.supabase) throw new Error('Biblioteca do Supabase não carregada.');
+        const cfg = getSupabaseConfig();
+        const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+        const { error } = await sb.auth.signInWithOtp({ email: email.trim().toLowerCase() });
+        if (error) throw new Error(error.message);
+        return true;
+      },
+      async verifyEmail2FA(email, token) {
+        if (!window.supabase) throw new Error('Biblioteca do Supabase não carregada.');
+        const cfg = getSupabaseConfig();
+        const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+        const { error } = await sb.auth.verifyOtp({
+          email: email.trim().toLowerCase(),
+          token: token.trim(),
+          type: 'email'
+        });
+        if (error) throw new Error('Código 2FA inválido ou expirado.');
+        return true;
+      },
       completeLogin(email, role) {
         sessionStorage.setItem(KEYS.SESSION, email);
         sessionStorage.setItem('qs_session_role', role || 'Master');

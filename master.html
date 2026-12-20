@@ -403,9 +403,12 @@ $('auth-form').addEventListener('submit', async e => {
         expected2FACode = String(Math.floor(100000 + Math.random() * 900000));
         $('auth-2fa-wrap').classList.remove('hidden');
         $('auth-2fa-code').required = true;
-        $('auth-2fa-hint').textContent = tfa.method === 'app'
-          ? 'Insira o código de 6 dígitos do seu App Autenticador (Google Authenticator / Authy).'
-          : `Código enviado para ${res.email} (código de teste local: ${expected2FACode}).`;
+        if (tfa.method === 'app') {
+          $('auth-2fa-hint').textContent = 'Insira o código de 6 dígitos do seu App Autenticador (Google Authenticator / Authy).';
+        } else {
+          await QSStore.auth.sendEmail2FA(res.email);
+          $('auth-2fa-hint').textContent = `Código de 6 dígitos enviado para ${res.email}. Verifique sua caixa de entrada e spam.`;
+        }
         $('auth-btn').textContent = 'Verificar 2FA';
         return;
       }
@@ -417,8 +420,8 @@ $('auth-form').addEventListener('submit', async e => {
       if (tfa.method === 'app' && tfa.secret) {
         const ok = await verifyTOTP(tfa.secret, code);
         if (!ok) throw new Error('Código 2FA inválido.');
-      } else if (code !== expected2FACode) {
-        throw new Error('Código 2FA inválido.');
+      } else {
+        await QSStore.auth.verifyEmail2FA(pendingLogin.email, code);
       }
       QSStore.auth.completeLogin(pendingLogin.email, pendingLogin.role);
       pendingLogin = null;
