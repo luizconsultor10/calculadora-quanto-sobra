@@ -295,7 +295,8 @@ th{font-weight:600;color:var(--mute)}
   </section>
 </div>
 
-<script src="store.js?v=20261220_3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="store.js?v=20261220_4"></script>
 <script>
 const $ = id => document.getElementById(id);
 
@@ -320,9 +321,40 @@ function initAuth() {
 let pendingLogin = null;
 let expected2FACode = '';
 
-$('forgot-pass-btn').addEventListener('click', () => {
-  $('forgot-pass-msg').textContent = 'Como este painel funciona sem servidor de e-mail, para redefinir a senha acesse pelo navegador onde o Master foi configurado ou solicite a atualização no código (store.js).';
+$('forgot-pass-btn').addEventListener('click', async () => {
+  const email = ($('auth-email').value || 'oconsultordigital@yahoo.com.br').trim();
+  const msgEl = $('forgot-pass-msg');
+  msgEl.style.color = '#64748b';
+  msgEl.textContent = 'Enviando link de redefinição para ' + email + '...';
+  try {
+    await QSStore.auth.resetMasterPassword(email);
+    msgEl.style.color = '#0f766e';
+    msgEl.textContent = 'E-mail de redefinição enviado! Verifique sua caixa de entrada (e spam).';
+  } catch (err) {
+    msgEl.style.color = '#dc2626';
+    msgEl.textContent = 'Erro ao enviar e-mail: ' + (err.message || 'verifique se o usuário existe no Supabase Auth.');
+  }
 });
+
+if (window.supabase && QSStore.supabaseConfig) {
+  const cfg = QSStore.supabaseConfig.get();
+  if (cfg && cfg.url && cfg.anonKey) {
+    const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+    sb.auth.onAuthStateChange(async (event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        const novaSenha = prompt('Digite sua nova senha Master (mínimo 6 caracteres):');
+        if (novaSenha && novaSenha.length >= 6) {
+          try {
+            await QSStore.auth.updateMasterPassword(novaSenha);
+            alert('Senha atualizada com sucesso! Agora você já pode entrar com a nova senha.');
+          } catch (err) {
+            alert('Erro ao atualizar senha: ' + err.message);
+          }
+        }
+      }
+    });
+  }
+}
 
 $('auth-form').addEventListener('submit', async e => {
   e.preventDefault();

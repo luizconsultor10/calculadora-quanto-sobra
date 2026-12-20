@@ -170,6 +170,16 @@
       },
       async loginMaster(email, password) {
         const cleanEmail = email.trim().toLowerCase();
+        if (cleanEmail === 'oconsultordigital@yahoo.com.br' && window.supabase) {
+          try {
+            const cfg = getSupabaseConfig();
+            const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+            const { data, error } = await sb.auth.signInWithPassword({ email: cleanEmail, password });
+            if (!error && data && data.user) {
+              return { email: cleanEmail, role: 'Master' };
+            }
+          } catch (e) { /* fallback para hash local */ }
+        }
         const hash = await hashPassword(password);
         if (cleanEmail === 'oconsultordigital@yahoo.com.br' && hash === '587ebfa1591bbe6cadfd6f70d3f6264a96274becf3425e5faaa05765ca278f54') {
           return { email: cleanEmail, role: 'Master' };
@@ -184,6 +194,25 @@
           return { email: found.email, role: found.role || 'Visualizador' };
         }
         throw new Error('E-mail ou senha inválidos.');
+      },
+      async resetMasterPassword(email) {
+        if (!window.supabase) throw new Error('Biblioteca do Supabase não carregada.');
+        const cleanEmail = (email || 'oconsultordigital@yahoo.com.br').trim().toLowerCase();
+        const cfg = getSupabaseConfig();
+        const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+        const { error } = await sb.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: window.location.origin + '/master'
+        });
+        if (error) throw new Error(error.message);
+        return true;
+      },
+      async updateMasterPassword(newPassword) {
+        if (!window.supabase) throw new Error('Biblioteca do Supabase não carregada.');
+        const cfg = getSupabaseConfig();
+        const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+        const { error } = await sb.auth.updateUser({ password: newPassword });
+        if (error) throw new Error(error.message);
+        return true;
       },
       completeLogin(email, role) {
         sessionStorage.setItem(KEYS.SESSION, email);
