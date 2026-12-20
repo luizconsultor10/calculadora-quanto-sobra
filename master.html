@@ -392,6 +392,7 @@ function showApp() {
     .then(d => { if (d && d.ip) localStorage.setItem('qs_master_ip', d.ip); })
     .catch(() => {});
   renderVisits();
+  QSStore.leads.syncFromSupabase().then(ok => { if (ok) { renderVisits(); renderCRM(); } });
   renderCRM();
   loadFormConfigUI();
   loadSecurityUI();
