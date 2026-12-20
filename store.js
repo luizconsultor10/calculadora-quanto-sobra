@@ -363,25 +363,18 @@
           if (!res.ok) return false;
           const rows = await res.json();
           if (!Array.isArray(rows)) return false;
-          const local = this.getAll();
-          const byId = new Map(local.map(l => [l.id, l]));
-          rows.forEach(r => {
-            if (!r || !r.id) return;
-            const prev = byId.get(r.id) || {};
-            byId.set(r.id, {
-              id: r.id,
-              nome: r.nome || prev.nome || '',
-              telefone: r.telefone || prev.telefone || '',
-              email: r.email || prev.email || '',
-              observacao: r.observacao || prev.observacao || '',
-              sourceLocation: r.sourceLocation || r.source_location || prev.sourceLocation || 'Site Principal',
-              status: r.status || prev.status || 'Novo',
-              notes: r.notes || prev.notes || '',
-              createdAt: r.createdAt || r.created_at || prev.createdAt || new Date().toISOString()
-            });
-          });
-          const merged = Array.from(byId.values()).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-          writeJSON(KEYS.LEADS, merged);
+          const synced = rows.filter(r => r && r.id).map(r => ({
+            id: r.id,
+            nome: r.nome || '',
+            telefone: r.telefone || '',
+            email: r.email || '',
+            observacao: r.observacao || '',
+            sourceLocation: r.sourceLocation || r.source_location || 'Site Principal',
+            status: r.status || 'Novo',
+            notes: r.notes || '',
+            createdAt: r.createdAt || r.created_at || new Date().toISOString()
+          })).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          writeJSON(KEYS.LEADS, synced);
           return true;
         } catch {
           return false;
