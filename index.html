@@ -261,10 +261,10 @@ $("vv").onclick=()=>{document.body.classList.remove("tb");scrollTo(0,0)};
         if (phone) {
           const msg = cfg.redirectMessage || "Olá, gostaria de uma consultoria personalizada sobre CNPJ Técnico";
           const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
-          window.open(waUrl, "_blank", "noopener");
+          window.location.href = waUrl;
         }
       } else if (cfg.redirectType === "url" && cfg.redirectUrl) {
-        window.open(cfg.redirectUrl, "_blank", "noopener");
+        window.location.href = cfg.redirectUrl;
       }
     });
 
