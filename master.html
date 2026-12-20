@@ -179,6 +179,23 @@ th{font-weight:600;color:var(--mute)}
           <h4 style="margin:14px 0 8px">Campos do Formulário</h4>
           <div id="fields-config"></div>
 
+          <h4 style="margin:14px 0 8px">Redirecionamento do Botão</h4>
+          <label>Ação após enviar o formulário
+            <select id="cfg-redirect-type">
+              <option value="none">Apenas salvar lead (sem redirecionar)</option>
+              <option value="whatsapp">Redirecionar para WhatsApp</option>
+              <option value="url">Redirecionar para URL personalizada</option>
+            </select>
+          </label>
+          <div id="redirect-url-wrap" class="hidden">
+            <label>URL de redirecionamento<input id="cfg-redirect-url" type="url" placeholder="https://seusite.com/obrigado"></label>
+          </div>
+          <div id="redirect-whatsapp-wrap" class="hidden">
+            <label>Telefone WhatsApp (com DDI e DDD, ex: 5511999999999)<input id="cfg-redirect-whatsapp" type="tel" placeholder="5511999999999"></label>
+            <label>Mensagem personalizada<textarea id="cfg-redirect-message" rows="2" placeholder="Olá, gostaria de uma consultoria personalizada sobre CNPJ Técnico"></textarea></label>
+            <div id="redirect-whatsapp-preview" class="mute" style="margin-top:6px;padding:8px 10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;font-size:12px;color:#166534"></div>
+          </div>
+
           <h4 style="margin:14px 0 8px">Banner do Formulário</h4>
           <label>Formato do Banner
             <select id="cfg-banner-format">
@@ -575,6 +592,13 @@ function loadFormConfigUI() {
   $('cfg-font-val').textContent = fs + 'px';
   $('cfg-banner-format').value = currentConfig.bannerFormat || 'square';
   $('cfg-banner-url').value = (currentConfig.bannerUrl && !currentConfig.bannerUrl.startsWith('data:')) ? currentConfig.bannerUrl : '';
+  $('cfg-redirect-type').value = currentConfig.redirectType || 'none';
+  $('cfg-redirect-url').value = currentConfig.redirectUrl || '';
+  $('cfg-redirect-whatsapp').value = currentConfig.redirectWhatsapp || '';
+  $('cfg-redirect-message').value = currentConfig.redirectMessage !== undefined
+    ? currentConfig.redirectMessage
+    : 'Olá, gostaria de uma consultoria personalizada sobre CNPJ Técnico';
+  updateRedirectUI();
   updateBannerBadge();
 
   const fieldKeys = [
@@ -641,6 +665,22 @@ $('remove-banner-btn').addEventListener('click', () => {
   renderPreview();
 });
 
+function updateRedirectUI() {
+  const type = $('cfg-redirect-type').value;
+  $('redirect-url-wrap').classList.toggle('hidden', type !== 'url');
+  $('redirect-whatsapp-wrap').classList.toggle('hidden', type !== 'whatsapp');
+  if (type === 'whatsapp') {
+    const phone = ($('cfg-redirect-whatsapp').value || '').replace(/\D/g, '');
+    const msg = $('cfg-redirect-message').value || 'Olá, gostaria de uma consultoria personalizada sobre CNPJ Técnico';
+    const previewEl = $('redirect-whatsapp-preview');
+    if (phone) {
+      previewEl.innerHTML = `<strong>Prévia da conversa:</strong><br>📱 Para: <code>+${phone}</code><br>💬 "${msg.replace(/</g, '&lt;').replace(/>/g, '&gt;')}"`;
+    } else {
+      previewEl.innerHTML = `<strong>Prévia da conversa:</strong><br>⚠️ Informe o número do WhatsApp acima.<br>💬 "${msg.replace(/</g, '&lt;').replace(/>/g, '&gt;')}"`;
+    }
+  }
+}
+
 function syncConfigFromUI() {
   currentConfig.enabled = $('cfg-enabled').checked;
   currentConfig.title = $('cfg-title').value;
@@ -653,6 +693,11 @@ function syncConfigFromUI() {
     currentConfig.bannerUrl = $('cfg-banner-url').value.trim();
   }
   currentConfig.banners = currentConfig.bannerUrl ? [{ url: currentConfig.bannerUrl, format: currentConfig.bannerFormat }] : [];
+  currentConfig.redirectType = $('cfg-redirect-type').value;
+  currentConfig.redirectUrl = $('cfg-redirect-url').value.trim();
+  currentConfig.redirectWhatsapp = $('cfg-redirect-whatsapp').value.trim();
+  currentConfig.redirectMessage = $('cfg-redirect-message').value;
+  updateRedirectUI();
   document.querySelectorAll('.f-en').forEach(cb => {
     const k = cb.dataset.k;
     currentConfig.fields[k].enabled = cb.checked;
@@ -672,7 +717,7 @@ $('save-form-btn').addEventListener('click', () => {
   setTimeout(() => $('save-msg').textContent = '', 3000);
 });
 
-['cfg-title','cfg-subtitle','cfg-btn','cfg-font','cfg-banner-format','cfg-banner-url'].forEach(id => {
+['cfg-title','cfg-subtitle','cfg-btn','cfg-font','cfg-banner-format','cfg-banner-url','cfg-redirect-type','cfg-redirect-url','cfg-redirect-whatsapp','cfg-redirect-message'].forEach(id => {
   $(id).addEventListener('input', () => { syncConfigFromUI(); updateBannerBadge(); renderPreview(); });
 });
 $('fields-config').addEventListener('change', () => { syncConfigFromUI(); renderPreview(); });

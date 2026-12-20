@@ -106,6 +106,10 @@
     bannerUrl: 'banner.jpeg',
     bannerFormat: 'square', // 'square' | 'vertical' | 'rectangle'
     banners: [], // Até 3 banners: [{ url, format }]
+    redirectType: 'none', // 'none' | 'url' | 'whatsapp'
+    redirectUrl: '',
+    redirectWhatsapp: '',
+    redirectMessage: 'Olá, gostaria de uma consultoria personalizada sobre CNPJ Técnico',
     fields: {
       nome: { enabled: true, required: true, label: 'Nome completo' },
       telefone: { enabled: true, required: true, label: 'WhatsApp / Telefone' },
