@@ -306,7 +306,7 @@ const $ = id => document.getElementById(id);
 
 function initAuth() {
   if (new URLSearchParams(window.location.search).get('reset2fa') === '1') {
-    localStorage.removeItem('qs_2fa_config');
+    QSStore.auth.save2FA({ enabled: false, method: 'app', secret: '' });
     history.replaceState(null, '', window.location.pathname);
   }
   if (QSStore.auth.isAuthenticated()) {
