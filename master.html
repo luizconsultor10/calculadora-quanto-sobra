@@ -318,6 +318,10 @@ function initAuth() {
 let pendingLogin = null;
 let expected2FACode = '';
 
+$('forgot-pass-btn').addEventListener('click', () => {
+  $('forgot-pass-msg').textContent = 'Como este painel funciona sem servidor de e-mail, para redefinir a senha acesse pelo navegador onde o Master foi configurado ou solicite a atualização no código (store.js).';
+});
+
 $('auth-form').addEventListener('submit', async e => {
   e.preventDefault();
   $('auth-err').textContent = '';
