@@ -405,7 +405,10 @@ document.querySelectorAll('.tab').forEach(btn => {
     btn.classList.add('active');
     $('tab-' + btn.dataset.tab).classList.remove('hidden');
     if (btn.dataset.tab === 'visitas') renderVisits();
-    if (btn.dataset.tab === 'crm') renderCRM();
+    if (btn.dataset.tab === 'crm') {
+      renderCRM();
+      QSStore.leads.syncFromSupabase().then(ok => { if (ok) renderCRM(); });
+    }
   });
 });
 

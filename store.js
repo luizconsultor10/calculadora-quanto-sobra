@@ -320,6 +320,41 @@
         await item._syncPromise;
         return item;
       },
+      async syncFromSupabase() {
+        const cfg = getSupabaseConfig();
+        if (!cfg.enabled || !cfg.url || !cfg.anonKey) return false;
+        try {
+          const base = cfg.url.replace(/\/+$/, '');
+          const res = await fetch(`${base}/rest/v1/leads?select=*&order=created_at.desc`, {
+            headers: getSupabaseHeaders(cfg.anonKey)
+          });
+          if (!res.ok) return false;
+          const rows = await res.json();
+          if (!Array.isArray(rows)) return false;
+          const local = this.getAll();
+          const byId = new Map(local.map(l => [l.id, l]));
+          rows.forEach(r => {
+            if (!r || !r.id) return;
+            const prev = byId.get(r.id) || {};
+            byId.set(r.id, {
+              id: r.id,
+              nome: r.nome || prev.nome || '',
+              telefone: r.telefone || prev.telefone || '',
+              email: r.email || prev.email || '',
+              observacao: r.observacao || prev.observacao || '',
+              sourceLocation: r.source_location || prev.sourceLocation || 'Site Principal',
+              status: prev.status || 'Novo',
+              notes: prev.notes || '',
+              createdAt: r.created_at || prev.createdAt || new Date().toISOString()
+            });
+          });
+          const merged = Array.from(byId.values()).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          writeJSON(KEYS.LEADS, merged);
+          return true;
+        } catch {
+          return false;
+        }
+      },
       update(id, patch) {
         const leads = this.getAll();
         const idx = leads.findIndex(l => l.id === id);
