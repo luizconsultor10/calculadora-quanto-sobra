@@ -18,7 +18,7 @@
   };
 
   function getSupabaseConfig() {
-    return readJSON(KEYS.SUPABASE_CFG, { enabled: false, url: '', anonKey: '' });
+    return readJSON(KEYS.SUPABASE_CFG, SUPABASE_CONFIG);
   }
 
   function getSupabaseHeaders(anonKey, extra = {}) {
@@ -67,11 +67,11 @@
     }
   }
 
-  // Configuração futura do Supabase
+  // Configuração do Supabase
   const SUPABASE_CONFIG = {
-    enabled: false,
-    url: '', // Ex: 'https://seu-projeto.supabase.co'
-    anonKey: '' // Ex: 'eyJhbGciOi...'
+    enabled: true,
+    url: 'https://dzwtnvprrxhgvxmhbwrv.supabase.co',
+    anonKey: 'sb_publishable_8khSuHsZVC9SrCGl2df6-w_GEPfdLha'
   };
 
   function readJSON(key, fallback) {
