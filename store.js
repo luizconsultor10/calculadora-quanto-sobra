@@ -18,7 +18,7 @@
   };
 
   function getSupabaseConfig() {
-    return readJSON(KEYS.SUPABASE_CFG, SUPABASE_CONFIG);
+    return SUPABASE_CONFIG;
   }
 
   function getSupabaseHeaders(anonKey, extra = {}) {
