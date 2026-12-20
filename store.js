@@ -21,6 +21,14 @@
     return readJSON(KEYS.SUPABASE_CFG, { enabled: false, url: '', anonKey: '' });
   }
 
+  function getSupabaseHeaders(anonKey, extra = {}) {
+    const h = { 'apikey': anonKey, ...extra };
+    if (anonKey.startsWith('eyJ')) {
+      h['Authorization'] = `Bearer ${anonKey}`;
+    }
+    return h;
+  }
+
   async function supabaseInsert(table, row) {
     const cfg = getSupabaseConfig();
     if (!cfg.enabled || !cfg.url || !cfg.anonKey) return false;
@@ -28,12 +36,10 @@
       const base = cfg.url.replace(/\/+$/, '');
       const res = await fetch(`${base}/rest/v1/${table}`, {
         method: 'POST',
-        headers: {
+        headers: getSupabaseHeaders(cfg.anonKey, {
           'Content-Type': 'application/json',
-          'apikey': cfg.anonKey,
-          'Authorization': `Bearer ${cfg.anonKey}`,
           'Prefer': 'return=minimal'
-        },
+        }),
         body: JSON.stringify(row)
       });
       return res.ok;
@@ -49,12 +55,10 @@
       const base = cfg.url.replace(/\/+$/, '');
       const res = await fetch(`${base}/rest/v1/form_configs`, {
         method: 'POST',
-        headers: {
+        headers: getSupabaseHeaders(cfg.anonKey, {
           'Content-Type': 'application/json',
-          'apikey': cfg.anonKey,
-          'Authorization': `Bearer ${cfg.anonKey}`,
           'Prefer': 'resolution=merge-duplicates,return=minimal'
-        },
+        }),
         body: JSON.stringify({ id: slot, config })
       });
       return res.ok;
@@ -127,9 +131,9 @@
         if (!cfg.url || !cfg.anonKey) throw new Error('Preencha a URL e a Anon Key do Supabase.');
         const base = cfg.url.replace(/\/+$/, '');
         const res = await fetch(`${base}/rest/v1/`, {
-          headers: { 'apikey': cfg.anonKey, 'Authorization': `Bearer ${cfg.anonKey}` }
+          headers: getSupabaseHeaders(cfg.anonKey)
         });
-        if (!res.ok) throw new Error(`Erro HTTP ${res.status} ao conectar no Supabase.`);
+        if (!res.ok) throw new Error(`Erro HTTP ${res.status} ao conectar no Supabase. Confira se a URL e a chave anon/publishable estão corretas.`);
         return true;
       }
     },
@@ -346,7 +350,7 @@
         try {
           const base = cfg.url.replace(/\/+$/, '');
           const res = await fetch(`${base}/rest/v1/form_configs?select=id,config`, {
-            headers: { 'apikey': cfg.anonKey, 'Authorization': `Bearer ${cfg.anonKey}` }
+            headers: getSupabaseHeaders(cfg.anonKey)
           });
           if (!res.ok) return false;
           const rows = await res.json();
